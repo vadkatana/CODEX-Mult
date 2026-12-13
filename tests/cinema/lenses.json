@@ -1,0 +1,185 @@
+{
+ "version": 2,
+ "id": "lenses_v2",
+ "title": "Камеры",
+ "profile": "standard",
+ "duration": 5.4,
+ "characters": {
+  "one": {
+   "preset": "hero"
+  },
+  "two": {
+   "preset": "courier"
+  }
+ },
+ "scenes": [
+  {
+   "location": "empty",
+   "cast": {
+    "one": [
+     -1,
+     0,
+     45
+    ],
+    "two": [
+     1.65,
+     -1.7,
+     -45
+    ]
+   },
+   "lighting": {
+    "scheme": "dramatic"
+   },
+   "length": 162,
+   "cameras": [
+    {
+     "at": 1,
+     "type": "establishing",
+     "actor": "one"
+    },
+    {
+     "at": 7,
+     "type": "wide",
+     "actor": "one"
+    },
+    {
+     "at": 13,
+     "type": "full",
+     "actor": "one"
+    },
+    {
+     "at": 19,
+     "type": "medium",
+     "actor": "one"
+    },
+    {
+     "at": 25,
+     "type": "mcu",
+     "actor": "one"
+    },
+    {
+     "at": 31,
+     "type": "close",
+     "actor": "one"
+    },
+    {
+     "at": 37,
+     "type": "extreme",
+     "actor": "one"
+    },
+    {
+     "at": 43,
+     "type": "over",
+     "actor": "one",
+     "from": "two"
+    },
+    {
+     "at": 49,
+     "type": "reverse",
+     "actor": "one",
+     "from": "two"
+    },
+    {
+     "at": 55,
+     "type": "low",
+     "actor": "one"
+    },
+    {
+     "at": 61,
+     "type": "high",
+     "actor": "one"
+    },
+    {
+     "at": 67,
+     "type": "top",
+     "actor": "one"
+    },
+    {
+     "at": 73,
+     "type": "dutch",
+     "actor": "one"
+    },
+    {
+     "at": 79,
+     "type": "pov",
+     "actor": "one",
+     "from": "two"
+    },
+    {
+     "at": 85,
+     "type": "track",
+     "actor": "one"
+    },
+    {
+     "at": 91,
+     "type": "dolly_in","span":16.5,
+     "actor": "one"
+    },
+    {
+     "at": 97,
+     "type": "dolly_out",
+     "actor": "one"
+    },
+    {
+     "at": 103,
+     "type": "orbit","angle":-24,"amount":50,
+     "actor": "one"
+    },
+    {
+     "at": 109,
+     "type": "crane",
+     "actor": "one"
+    },
+    {
+     "at": 115,
+     "type": "reveal",
+     "actor": "one"
+    },
+    {
+     "at": 121,
+     "type": "push",
+     "actor": "one"
+    },
+    {
+     "at": 127,
+     "type": "pull",
+     "actor": "one"
+    },
+    {
+     "at": 133,
+     "type": "whip",
+     "actor": "one"
+    },
+    {
+     "at": 139,
+     "type": "rack",
+     "actor": "one",
+     "focus": "two"
+    },
+    {
+     "at": 145,
+     "type": "handheld",
+     "actor": "one"
+    },
+    {
+     "at": 151,
+     "type": "static",
+     "actor": "one"
+    },
+    {
+     "at": 157,
+     "type": "shake",
+     "actor": "one"
+    }
+   ],
+   "props": [
+    [
+     "reading_lamp",
+     4,
+     5,
+     0
+    ]
+   ]
+  }
+ ]
+}

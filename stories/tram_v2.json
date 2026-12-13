@@ -1,0 +1,61 @@
+{
+ "version":2,"id":"tram_v2","title":"Последний трамвай · проба V2","duration":10,"profile":"fast","auto":true,
+ "grade":{"exposure":0.08,"gamma":1,"saturation":1.09,"contrast":1.025},
+ "characters":{"max":{"preset":"hero","voice":"ru_roman","secondary":0.91},"nika":{"preset":"courier","voice":"ru_ekaterina","secondary":1.12}},
+ "scenes":[{
+  "location":"night_street","length":300,"tempo":0.77,"tension":0.72,
+  "cast":{"max":[-2.27,2.1,33],"nika":[1.68,0.2,-43]},
+  "props":[["tram_stop",-4.62,4.65,0],["kiosk",2.4,6.6,0],["wires",0,3.6,0]],
+  "lighting":{"scheme":"night","strength":1,"color":"ffecdf","rim":1.15},
+  "actions":[
+   {"actor":"max","do":"walk","at":1,"end":48,"to":[-1.42,0]},
+   {"actor":"max","do":"stop","at":45,"end":58,"strength":0.45},
+   {"actor":"max","do":"look","at":31,"end":154,"angle":18,"blend":13},
+   {"actor":"max","do":"talk","at":48,"end":99,"strength":0.73,"blend":12},
+   {"actor":"nika","do":"cross","at":9,"end":148,"strength":0.89,"blend":20},
+   {"actor":"nika","do":"look","at":34,"end":152,"angle":-12,"blend":12},
+   {"actor":"nika","do":"talk","at":110,"end":147,"strength":0.26},
+   {"actor":"nika","do":"look","at":156,"end":239,"angle":55,"blend":13},
+   {"actor":"max","do":"look","at":158,"end":246,"angle":-13,"blend":13},
+   {"actor":"max","do":"point","side":"R","at":191,"end":248,"blend":13},
+   {"actor":"nika","do":"talk","at":254,"end":273,"strength":0.65},
+   {"actor":"nika","do":"turn","at":262,"end":281,"angle":49},
+   {"actor":"max","do":"look","at":248,"end":281,"angle":-24},
+   {"actor":"max","do":"turn","at":257,"end":273,"angle":-34},
+   {"actor":"nika","do":"run","at":282,"end":300,"to":[2.04,-2.14]},
+   {"actor":"max","do":"run","at":274,"end":300,"to":[-1.45,-2.62]}
+  ],
+  "emotions":[
+   {"actor":"max","at":36,"end":105,"name":"doubt"},
+   {"actor":"nika","at":4,"end":93,"name":"squint","strength":0.36},
+   {"actor":"nika","at":95,"end":152,"name":"confident"},
+   {"actor":"nika","at":160,"end":245,"name":"fear"},
+   {"actor":"max","at":165,"end":199,"name":"surprise"},
+   {"actor":"max","at":204,"end":239,"name":"doubt"},
+   {"actor":"nika","at":249,"end":299,"name":"anger","strength":0.51},
+   {"actor":"max","at":249,"end":300,"name":"fear","strength":0.78}
+  ],
+  "dialogue":[
+   {"id":"where","actor":"max","at":39,"end":105,"text":"Зд+есь ещ+ё х+одят трамв+аи?"},
+   {"id":"ten","actor":"nika","at":110,"end":156,"text":"Уж+е л+ет д+есять н+ет."},
+   {"id":"what","actor":"max","at":201,"end":245,"text":"А +это тогд+а чт+о?","importance":0.92},
+   {"id":"run","actor":"nika","at":254,"end":280,"text":"Беж+им!","intonation":"emphasis"}
+  ],
+  "cameras":[
+   {"at":1,"type":"establishing","actor":"max","angle":9,"span":16.4,"center":[-0.44,0.6,3.35],"height":0.55},
+   {"at":39,"type":"mcu","actor":"max","angle":14,"span":4.23,"place":[0.505,0.524],"cut":"j_cut","frames":6,"aperture":0.45},
+   {"at":110,"type":"over","actor":"nika","from":"max","span":5.6,"aperture":0.55,"place":[0.58,0.49]},
+   {"at":160,"type":"push","actor":"nika","angle":-5,"span":4.61,"aperture":0.45,"place":[0.52,0.48]},
+   {"at":201,"type":"low","actor":"max","angle":-14,"center":[0,0,4.48],"height":-1.28,"span":7.9},
+   {"at":254,"type":"close","actor":"nika","angle":-8,"span":3.58,"aperture":0.5},
+   {"at":275,"type":"dolly_out","actor":"max","center":[0,-1.2,3.18],"span":12.92,"height":-1.32,"angle":-7,"cut":"action","frames":4}
+  ],
+  "vehicles":[{"type":"tram","at":198,"end":300,"from":[9,2.44,0],"to":[-7.35,2.44,0]}],
+  "effects":[
+   {"type":"rain","at":1,"end":300,"amount":115,"color":"819fc3"},
+   {"type":"light","at":158,"end":211,"position":[-3,-3,4],"color":"ffe0ac","amount":42},
+   {"type":"light","at":251,"end":300,"position":[3,-2,3.8],"color":"ffd496","amount":52}
+  ],
+  "audio":[{"type":"ambience","at":1},{"type":"music","at":1,"gain":0.45},{"type":"steps","at":10,"end":48},{"type":"bell","at":159,"end":205,"pan":-0.64},{"type":"bell","at":170,"end":215,"pan":-0.31},{"type":"rumble","at":157,"end":300,"gain":0.76},{"type":"swish","at":281},{"type":"steps","at":277,"end":300}]
+ }]
+}

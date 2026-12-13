@@ -1,0 +1,13 @@
+{
+ "new_projects":{"contract":2,"resources":"catalog/cinema.json","workflow":"docs/cinema.md","example":"stories/tram_v2.json","fps":30,"profile":"fast"},
+ "contract":1,
+ "resources":"catalog/studio.json",
+ "examples":["stories/tram.json","stories/relay.json","tests/studio/library.json"],
+ "units":{"duration":"seconds","events":"1-based inclusive local frames","coordinates":"Z up, facing -Y at 0 degrees, +X at 90","actor_height":6},
+ "root":{"version":1,"id":"lowercase_slug","title":"string","fps":24,"duration":"sum(length)/fps","resolution":[960,540],"characters":{"actor_id":{"preset":"hero"}},"scenes":["scene"]},
+ "actor_options":["height","build","shoulders","head","legs","arms","skin","clothes","shirt","pants","shoes","accessory","accent","voice","expression"],
+ "hero_options":["voice","expression"],
+ "scene":{"length":"int","location":"location_id","cast":{"actor_id":["x","y","yaw"]},"props":[["prop_id","x","y","z"]],"actions":[{"actor":"actor_id","do":"action_id","at":1,"end":24}],"emotions":[{"actor":"actor_id","name":"emotion_id","at":1,"end":24}],"cameras":[{"actor":"actor_id","type":"wide","at":1}],"lighting":{"strength":1,"color":"ffffff"},"dialogue":[],"effects":[],"audio":[],"transition":"cut"},
+ "conditions":{"camera":"at=1 first, then ascending","over":"from=other actor_id","walk/run":"to=[x,y]","turn":"angle=relative degrees","punch":"target=other actor_id","dialogue":"actor,at,end,exactly one of text/file","audio":"type,at; type=narrator requires end and text/file, wav requires file","effects":"type,at,end; optional position=[x,y,z],color,amount,actor","props":"append to location defaults","file":"assets/audio/*.wav PCM16","colors":"RRGGBB"},
+ "commands":["python -B director.py validate stories/<id>.json","python -B director.py preview stories/<id>.json","python -B director.py render stories/<id>.json"]
+}

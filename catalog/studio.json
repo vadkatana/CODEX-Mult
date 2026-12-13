@@ -1,0 +1,27 @@
+{
+ "version":1,
+ "characters":{
+  "hero":{"model":"assets/characters/character.blend","voice":"pavel"},
+  "courier":{"height":0.94,"build":0.94,"shoulders":0.94,"head":1.02,"legs":1.025,"arms":0.95,"skin":"edb594","clothes":"jacket","shirt":"be4c32","pants":"394561","shoes":"673c43","accessory":"cap","accent":"ffd595","voice":"irina"},
+  "guard":{"height":1.055,"shoulders":1.14,"build":1.08,"head":0.96,"skin":"bb765d","shirt":"366378","pants":"374054","clothes":"jacket","accessory":"crop","accent":"e7b45a","voice":"pavel"},
+  "scout":{"height":0.91,"build":0.93,"skin":"d9906e","clothes":"jacket","shirt":"30786e","pants":"29374e","accessory":"hood","accent":"e5debd","voice":"irina"},
+  "worker":{"height":1.01,"head":0.98,"shirt":"db852c","clothes":"tank","skin":"dfa078","accessory":"beanie","accent":"fcc75d","voice":"pavel"}
+ },
+ "actions":["idle","walk","run","stop","turn","look","talk","point","cross","sit","stand","surprise","fear","anger","fall","rise","punch","hit","jump","dodge"],
+ "emotions":["neutral","smile","anger","surprise","fear","sad","confident","doubt","squint","blink"],
+ "locations":{
+  "night_street":{"kit":"alley","light":1,"props":[]},
+  "day_street":{"kit":"street","light":1.2,"props":[["fence",-6,6,0],["bench",4.6,4,0],["lamp",-3.3,5,0]]},
+  "empty":{"kit":"room","wall":"495776","floor":"30394a","light":1,"props":[]},
+  "office":{"kit":"room","wall":"57687a","floor":"333b52","light":1.1,"props":[["window",-3,7.7,1],["desk",-3,4,0],["chair",-3,5.6,0],["shelf",4,7,0],["door",7.5,7.65,0]]},
+  "living_room":{"kit":"room","wall":"916a60","floor":"533e44","light":1.05,"props":[["window",3,7.7,1],["sofa",-3.3,4,0],["table",1,2.7,0],["shelf",-7.7,7,0],["lamp",6.3,4,0]]},
+  "warehouse":{"kit":"industrial","wall":"28354b","floor":"273242","light":0.94,"props":[["stairs",-9,3,0],["crates",-5.8,5.55,0],["crates",7.1,4.7,0],["barrel",5.9,3,0],["barrel",-6,3,0],["fence",-6.8,7.4,0]]}
+ },
+ "props":["road","sidewalk","brick","facade","window","door","lamp","stairs","fence","chair","desk","table","bench","sofa","barrel","shelf","crates"],
+ "cameras":["wide","medium","close","extreme","low","high","over","track","push","pull","orbit","shake"],
+ "effects":["rain","snow","smoke","fog","fire","sparks","dust","splash","speed","flash","impact","light"],
+ "sounds":["ambience","music","steps","swish","bell","rumble","alarm","hit","splash","click","power"],
+ "voices":{"pavel":"Microsoft Pavel","irina":"Microsoft Irina Desktop"},
+ "accessories":["none","beanie","hood","crop","cap"],
+ "transitions":["cut","fade"]
+}

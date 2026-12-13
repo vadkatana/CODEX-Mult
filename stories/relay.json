@@ -1,0 +1,61 @@
+{
+ "version":1,"id":"relay","title":"Сектор 07","duration":9,"fps":24,"resolution":[960,540],
+ "characters":{"max":{"preset":"hero"},"boss":{"preset":"guard"},"eve":{"preset":"scout","accessory":"beanie","shirt":"337366","accent":"bf6849"}},
+ "scenes":[{
+  "length":216,"location":"warehouse","transition":"fade",
+  "cast":{"max":[-1.85,3.3,19],"boss":[2.3,-0.05,-55],"eve":[-4.1,1.18,38]},
+  "lighting":{"strength":0.95,"color":"c5dcff"},
+  "actions":[
+   {"actor":"max","do":"run","at":1,"end":34,"to":[-1.02,0]},
+   {"actor":"max","do":"stop","at":33,"end":50},
+   {"actor":"boss","do":"point","at":14,"end":64,"side":"R","blend":10},
+   {"actor":"boss","do":"look","at":1,"end":61,"angle":-11},
+   {"actor":"max","do":"look","at":28,"end":80,"angle":46},
+   {"actor":"eve","do":"look","at":6,"end":65,"angle":30},
+   {"actor":"max","do":"surprise","at":61,"end":85},
+   {"actor":"boss","do":"fear","at":63,"end":96},
+   {"actor":"eve","do":"point","at":57,"end":98,"side":"L"},
+   {"actor":"max","do":"point","at":84,"end":112,"side":"L"},
+   {"actor":"max","do":"dodge","at":113,"end":170,"side":"R","blend":10},
+   {"actor":"boss","do":"fall","at":117,"end":144},
+   {"actor":"eve","do":"dodge","at":110,"end":165,"blend":12},
+   {"actor":"max","do":"turn","at":171,"end":189,"angle":-32},
+   {"actor":"boss","do":"rise","at":168,"end":202},
+   {"actor":"max","do":"look","at":181,"end":216,"angle":56},
+   {"actor":"eve","do":"look","at":152,"end":216,"angle":-39}
+  ],
+  "emotions":[
+   {"actor":"boss","at":1,"end":62,"name":"anger","strength":0.65},
+   {"actor":"eve","at":60,"end":112,"name":"fear"},
+   {"actor":"max","at":85,"end":117,"name":"anger"},
+   {"actor":"boss","at":124,"end":180,"name":"squint"},
+   {"actor":"max","at":125,"end":153,"name":"blink"},
+   {"actor":"max","at":176,"end":216,"name":"confident"}
+  ],
+  "dialogue":[
+   {"actor":"boss","at":11,"end":62,"text":"Стой! Не двигайся!"},
+   {"actor":"eve","at":63,"end":96,"text":"Щиток искрит!"},
+   {"actor":"max","at":96,"end":118,"text":"Ложись!"}
+  ],
+  "cameras":[
+   {"at":1,"type":"high","actor":"max","center":[-0.65,0,3.3],"span":14.8,"angle":-9},
+   {"at":35,"type":"medium","actor":"boss","angle":-19,"span":6.25},
+   {"at":61,"type":"close","actor":"eve","angle":20,"span":4.17},
+   {"at":94,"type":"push","actor":"max","span":6.17,"angle":13},
+   {"at":115,"type":"shake","actor":"max","span":14.15,"center":[-0.43,0,3.05],"amount":0.12,"tilt":-4},
+   {"at":144,"type":"low","actor":"boss","span":12.6,"center":[0,0,3.04]},
+   {"at":171,"type":"orbit","actor":"max","span":13.5,"center":[-0.38,0,3.12],"angle":-19,"amount":31}
+  ],
+  "effects":[
+   {"type":"dust","at":1,"end":216,"position":[0,0,3],"amount":45},
+   {"type":"sparks","at":59,"end":145,"position":[-3.61,4.88,5.71],"amount":56},
+   {"type":"light","at":61,"end":128,"position":[-3.1,-1.15,6.8],"amount":65,"color":"ff7131"},
+   {"type":"flash","at":116,"end":121,"position":[-3.61,4.88,5.71],"color":"ffb245"},
+   {"type":"sparks","at":116,"end":169,"position":[-1.4,1.38,6.7],"amount":85},
+   {"type":"smoke","at":120,"end":216,"position":[-3.65,4.75,5.41],"color":"78859c"},
+   {"type":"light","at":140,"end":174,"position":[2.5,-1,4.7],"amount":48,"color":"ff3b32"}
+  ],
+  "audio":[{"type":"ambience","at":1},{"type":"music","at":1,"gain":1.1},{"type":"steps","at":2,"end":35},{"type":"alarm","at":61,"end":121,"gain":0.54},{"type":"click","at":59},{"type":"power","at":64,"gain":0.63},{"type":"hit","at":116},{"type":"power","at":117},{"type":"rumble","at":119,"end":172},{"type":"splash","at":143,"gain":0.48},{"type":"swish","at":177}]
+ }]
+}
+

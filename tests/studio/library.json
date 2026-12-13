@@ -1,0 +1,29 @@
+{
+ "id":"library_test","version":1,"title":"Приёмочный тест библиотеки","fps":24,"duration":16,"resolution":[540,960],
+ "characters":{
+  "one":{"preset":"worker","accessory":"hood","expression":"doubt","shoes":"4d3845","head":0.95,"height":1.02,"legs":1.05,"arms":1.07,"shoulders":1.07,"build":1.07},
+  "two":{"preset":"guard","accessory":"none"},
+  "three":{"preset":"hero"}
+ },
+ "scenes":[
+  {"location":"day_street","length":96,"cast":{"one":[0,1.8,0]},
+   "actions":[{"do":"walk","actor":"one","at":1,"end":34,"to":[0,0]},{"do":"turn","actor":"one","at":36,"end":56,"angle":23},{"do":"jump","actor":"one","at":59,"end":87}],
+   "emotions":[{"name":"smile","actor":"one","at":1,"end":55}],
+   "effects":[{"type":"snow","at":1,"end":96,"amount":86},{"type":"splash","at":82,"end":94,"position":[0,0,0.1]}],
+   "audio":[{"type":"narrator","text":"Движение.","at":2,"end":47}],
+   "cameras":[{"at":1,"type":"track","actor":"one","span":5.3},{"at":40,"type":"pull","actor":"one","span":4.4}]},
+  {"location":"office","length":96,"cast":{"two":[0,0,0]},"props":[["chair",0,1.22,0]],
+   "actions":[{"do":"sit","actor":"two","at":1,"end":26},{"do":"talk","actor":"two","at":32,"end":58},{"do":"stand","actor":"two","at":60,"end":88},{"do":"idle","actor":"two","at":89,"end":96}],
+   "effects":[{"type":"fog","at":1,"end":96,"position":[0,5,3]}],
+   "cameras":[{"at":1,"type":"wide","actor":"two","angle":34,"span":5.6},{"at":37,"type":"extreme","actor":"two","span":1.14},{"at":56,"type":"high","actor":"two","span":6.2}]},
+  {"location":"living_room","length":96,"cast":{"three":[0,0,0]},"transition":"fade",
+   "actions":[{"do":"anger","at":2,"end":26,"actor":"three"},{"do":"fall","at":30,"end":54,"actor":"three"},{"do":"rise","at":62,"end":96,"actor":"three"}],
+   "cameras":[{"type":"orbit","actor":"three","at":1,"span":5.4,"angle":-25,"amount":46,"center":[0,0,3.2]}],
+   "effects":[{"type":"fire","at":1,"end":96,"position":[1.52,0,2.1]}]},
+  {"location":"empty","length":96,"cast":{"three":[-1.42,0,70],"two":[1.45,0,-70]},
+   "actions":[{"actor":"three","do":"punch","at":12,"end":54,"target":"two"},{"actor":"two","do":"hit","at":34,"end":61},{"actor":"three","do":"cross","at":68,"end":96}],
+   "cameras":[{"at":1,"type":"low","actor":"three","center":[0,0,3.56],"span":6.15}],
+   "effects":[{"type":"speed","at":14,"end":32,"position":[0,4,4]},{"type":"impact","at":33,"end":39,"position":[0.86,-0.4,4.87]}],
+   "audio":[{"at":34,"type":"hit"}]}
+ ]
+}

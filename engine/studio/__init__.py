@@ -1,0 +1,1 @@
+"""Toon Factory local director."""

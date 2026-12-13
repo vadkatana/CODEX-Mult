@@ -1,0 +1,12 @@
+{
+  "count": 300,
+  "distinct": 300,
+  "png_bytes": 84217237,
+  "mp4_bytes": 2637947,
+  "seconds": 336.065,
+  "average": 1.1202,
+  "median": 1.0694,
+  "max": 2.7209,
+  "framing": 0,
+  "max_ik": 9.834766387939453e-07
+}

@@ -1,0 +1,51 @@
+{
+ "version": 2,
+ "id": "cine_settings",
+ "title": "Камеры",
+ "profile": "cinematic",
+ "duration": 0.2,
+ "characters": {
+  "one": {
+   "preset": "hero"
+  },
+  "two": {
+   "preset": "courier"
+  }
+ },
+ "scenes": [
+  {
+   "location": "empty",
+   "cast": {
+    "one": [
+     -1,
+     0,
+     45
+    ],
+    "two": [
+     1.65,
+     -1.7,
+     -45
+    ]
+   },
+   "lighting": {
+    "scheme": "dramatic"
+   },
+   "length": 6,
+   "cameras": [
+    {
+     "at": 1,
+     "type": "establishing",
+     "actor": "one"
+    }
+   ],
+   "props": [
+    [
+     "reading_lamp",
+     4,
+     5,
+     0
+    ]
+   ]
+  }
+ ]
+}

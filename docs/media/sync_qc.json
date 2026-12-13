@@ -1,0 +1,62 @@
+{
+  "aac": [
+    {
+      "id": "where",
+      "sample_lag": 0,
+      "corr": 0.9689,
+      "mouth_frames": [
+        39,
+        87
+      ]
+    },
+    {
+      "id": "ten",
+      "sample_lag": 0,
+      "corr": 0.9851,
+      "mouth_frames": [
+        110,
+        155
+      ]
+    },
+    {
+      "id": "what",
+      "sample_lag": 0,
+      "corr": 0.87,
+      "mouth_frames": [
+        201,
+        233
+      ]
+    },
+    {
+      "id": "run",
+      "sample_lag": 0,
+      "corr": 0.9757,
+      "mouth_frames": [
+        254,
+        274
+      ]
+    }
+  ],
+  "feet": {
+    "1.max.L": {
+      "ground_pairs": 263,
+      "max_delta": 4e-07
+    },
+    "1.max.R": {
+      "ground_pairs": 241,
+      "max_delta": 3e-07
+    },
+    "1.nika.L": {
+      "ground_pairs": 280,
+      "max_delta": 3e-07
+    },
+    "1.nika.R": {
+      "ground_pairs": 278,
+      "max_delta": 3e-07
+    }
+  },
+  "closest_heads": 2.8144,
+  "profile": "fast",
+  "frames": 300,
+  "fps": 30
+}

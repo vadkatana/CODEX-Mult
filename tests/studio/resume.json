@@ -1,0 +1,9 @@
+{
+ "version":1,"id":"resume_test","title":"Контроль продолжения","fps":24,"duration":1,"resolution":[540,960],
+ "characters":{"pilot":{"preset":"worker","voice":"pavel"}},
+ "scenes":[{"location":"empty","cast":{"pilot":[0,0,9]},"length":24,
+ "cameras":[{"at":1,"type":"medium","actor":"pilot","span":3.4}],
+ "actions":[{"do":"look","actor":"pilot","angle":26,"at":3,"end":23}],
+ "emotions":[{"name":"smile","actor":"pilot","at":1,"end":20}],
+ "dialogue":[{"actor":"pilot","text":"Да.","at":2,"end":22}]}]
+}

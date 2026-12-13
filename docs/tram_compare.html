@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Последний трамвай • просмотр</title>
+<style>
+*{box-sizing:border-box}body{background:#0e151f;color:#f6eece;font:16px/1.5 system-ui;margin:auto;max-width:1450px;padding:3vw}header{display:flex;align-items:center;gap:18px}h1{font-size:clamp(23px,3vw,44px);line-height:1}h2{font-size:21px;margin:32px 0 6px}label,figcaption{color:#92a9c7;font-weight:600;letter-spacing:1px;font-size:13px}b{color:#60d4cd;margin-right:8px}i{font-style:normal;border:3px solid #6be4db;border-radius:100%;font-weight:700;font-size:29px;width:62px;height:62px;text-align:center;line-height:53px;display:inline-block}article{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}figure{margin:0}video{display:block;width:100%;margin-top:7px;background:#121b29}nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:22px}button,select{font:inherit;background:#203044;color:#f3f6fe;border:0;padding:10px 18px;border-radius:7px;cursor:pointer}button:first-child{background:#ffbb69;color:#171822;font-weight:700}input{flex:auto;accent-color:#6be4db}small{color:#9eafbf}p{margin-top:0;color:#aabed2}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}section div{background:#1b2736;padding:14px 18px;border-radius:9px}audio{display:block;width:100%;height:34px;margin-top:8px}a{color:#6be4db}@media(max-width:720px){article{grid-template-columns:1fr}i{display:none}section{grid-template-columns:1fr}}
+</style>
+<header><i>17</i><h1>Последний трамвай</h1></header>
+<article>
+<figure><figcaption><b>ДО</b> PHASE 3 · 960 × 540 · 24 FPS · без звука</figcaption><video id="v1" preload="auto" playsinline src="media/tram_silent.mp4"></video></figure>
+<figure><figcaption><b>ПОСЛЕ</b> PHASE 4 · 640 × 360 · 30 FPS</figcaption><video id="v2" preload="auto" playsinline src="media/tram_v2.mp4"></video></figure>
+</article>
+<nav><button id="play">Смотреть</button><button id="home">В начало</button><input id="seek" type="range" min="0" max="10" value="0" step="0.008333" aria-label="Время"><output id="clock">0.00 / 10 с</output><label for="track">СЛУШАТЬ</label><select id="track"><option value="2">После</option><option value="1">Без звука</option></select></nav>
+<h2>Пробы голосов</h2>
+<p>«Ты слышишь? По мосту идёт последний трамвай». «Подожди меня! Я буду через минуту».<br>Голоса в фильме пробные. Для выбора укажите номер записи и роль.</p>
+<section id="voices"></section>
+<p><a href="media/previews.jpg">Раскадровка</a> · <a href="media/shots.txt">Планы</a> · <a href="../catalog/silero.json">Все 29 голосов</a></p>
+<script>
+const $=id=>document.getElementById(id),old=$("v1"),movie=$("v2"),both=[old,movie],slider=$("seek");
+const stop=()=>{both.forEach(v=>v.pause());$('play').textContent="Смотреть"};
+function position(time){both.forEach(v=>v.currentTime=time)}
+function mix(){old.muted=$('track').value!=='1';movie.muted=!old.muted}
+mix();$('track').onchange=mix;
+$('home').onclick=()=>{stop();position(0)};
+$('play').onclick=async()=>{if(!movie.paused)return stop();silence();if(movie.ended)position(0);try{await Promise.all(both.map(v=>v.play()));$('play').textContent="Пауза"}catch(e){stop();$('clock').textContent=e.message}};
+slider.oninput=()=>position(+slider.value);movie.onended=stop;
+setInterval(()=>{if(!movie.paused&&Math.abs(movie.currentTime-old.currentTime)>.09)old.currentTime=movie.currentTime;slider.value=movie.currentTime;$('clock').value=movie.currentTime.toFixed(2)+" / 10 с"},80);
+function silence(active){document.querySelectorAll("audio").forEach(a=>{if(a!==active)a.pause()})}
+const samples=[["01_male_calm","Спокойный","ru_dmitriy"],["02_male_bright","Энергичный","ru_igor"],["03_male_low","Низкий","ru_roman"],["04_female_calm","Спокойная","ru_ekaterina"],["05_female_bright","Энергичная","ru_karina"],["06_narrator","Рассказчик","ru_bogdan"]];
+samples.forEach(([file,label,voice])=>{let div=document.createElement("div");div.innerHTML='<b>'+file.slice(0,2)+'</b>'+label+' · <small>'+voice+'</small><audio preload="none" controls src="../assets/audio/voice_lab/'+file+'.wav"></audio>';$('voices').append(div);div.querySelector("audio").onplay=e=>{stop();silence(e.target)}});
+</script></html>

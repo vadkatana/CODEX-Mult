@@ -1,0 +1,6 @@
+{"version":2,"id":"recording_test","title":"Запись и MP3","duration":2,"orientation":"portrait",
+ "characters":{"one":{"preset":"hero"}},
+ "scenes":[{"location":"empty","cast":{"one":[0,0,0]},"length":60,
+ "lighting":{"scheme":"cool"},
+ "dialogue":[{"actor":"one","id":"wav","file":"assets/audio/qa_v2/run.wav","at":1,"end":27},
+ {"actor":"one","id":"mp3","file":"assets/audio/qa_v2/run.mp3","at":31,"end":60}]}]}

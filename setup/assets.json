@@ -1,0 +1,94 @@
+{
+  "assets/animations/night_block.blend": {
+    "size": 1379610,
+    "sha256": "47aa2b69deb7753b6ff2745de213229e9a83c3c43bb3f8aca6854a83818bfa87"
+  },
+  "assets/animations/night_final.blend": {
+    "size": 4422724,
+    "sha256": "c8ce81f2baa197d636f55db2ec9588a5ae25a903c43a837cf79632af3e31c162"
+  },
+  "assets/animations/night_patch.blend": {
+    "size": 4422281,
+    "sha256": "4d89d8b0f6bfce23b552dc681ff17eedf60d5edcad2c64e08f9044ee56d08ad5"
+  },
+  "assets/animations/night_proof.blend": {
+    "size": 4422199,
+    "sha256": "4a87cff1e641279094a1efc0678bbef4764281dd82a501538d70245a25feef55"
+  },
+  "assets/animations/night_v1.blend": {
+    "size": 4423630,
+    "sha256": "e4cf20ee0c8ea6fd573b61122023cb13872727d4de0f7ce30210eea4547959ef"
+  },
+  "assets/animations/relay.blend": {
+    "size": 1506093,
+    "sha256": "87ab6c8d1ea343a4f80c930af2438d7b92cdebfb8108c7d22234d372647003e6"
+  },
+  "assets/animations/take.blend": {
+    "size": 315528,
+    "sha256": "32fddf8edf98cb7100a231ed910eed942b029ceeda7c27831df240437006b58a"
+  },
+  "assets/animations/tram.blend": {
+    "size": 3786007,
+    "sha256": "3ebea01fd7f762c3a0257f87fef76a06b59af6c2fbff5217f2b35d9f10e085bd"
+  },
+  "assets/animations/tram_v2.blend": {
+    "size": 4333298,
+    "sha256": "a377c08726c0125ca2baa7d95625eccf815369b66016c2efc63be3da7f2a0851"
+  },
+  "assets/audio/qa_v2/run.mp3": {
+    "size": 15885,
+    "sha256": "86af89bbad8892020de3fc8a12eedc64660331619a9b017d95ba93dc5c954f18"
+  },
+  "assets/audio/qa_v2/run.wav": {
+    "size": 69376,
+    "sha256": "f23b0c916c6b4d12ee0fd4e2e5ae064252ec6b8b1ce7b0e3716e82cc80bb7596"
+  },
+  "assets/audio/voice_lab/01_male_calm.wav": {
+    "size": 689072,
+    "sha256": "b7f26bb3d1b7ab964df31c2255fefa67142800554ef4b4c08ca8877a64e3d017"
+  },
+  "assets/audio/voice_lab/02_male_bright.wav": {
+    "size": 497272,
+    "sha256": "872137f3e2fd882af0873cf77e1298cef27dc5037eb28ca3b8eee436fa0f2017"
+  },
+  "assets/audio/voice_lab/03_male_low.wav": {
+    "size": 558304,
+    "sha256": "8757334a3e706a6d5faae2d1d82ff12cc227d9b9486c7a4ebbc241802f34dfd4"
+  },
+  "assets/audio/voice_lab/04_female_calm.wav": {
+    "size": 634924,
+    "sha256": "c5e3272e522854c44ffc866bd4591697f85984d8a2d9cce1c1ce59b6e6d6adb3"
+  },
+  "assets/audio/voice_lab/05_female_bright.wav": {
+    "size": 547108,
+    "sha256": "fe80cd69d5f5af7b411ef98ffe45fc3218cff0414496c237321417d799e600f0"
+  },
+  "assets/audio/voice_lab/06_narrator.wav": {
+    "size": 617312,
+    "sha256": "d1f8a098ce45402c9a552ebe249692ce2141803df143512a20c35facdbc30cc9"
+  },
+  "assets/characters/character.blend": {
+    "size": 227286,
+    "sha256": "a595a82bd2bba248009a4edee80db96f5ccd02107013fa6cdd0c2b565d3a650e"
+  },
+  "assets/characters/character_v2.blend": {
+    "size": 245889,
+    "sha256": "e8a359f874582f544dd6286761d167b63a67d76181fde0042c2ef437087dfb6c"
+  },
+  "assets/characters/character_v2.png": {
+    "size": 301042,
+    "sha256": "a9677e2928ee24e491a34f7beb989f8f5ef1f9ac93e866d59b0b01cab5b67d11"
+  },
+  "assets/characters/hero_library.blend": {
+    "size": 214974,
+    "sha256": "d65b14e09761161b0449924241caf35e38bf655f61b5f0d98911eec2e22a6b4c"
+  },
+  "docs/media/tram_silent.mp4": {
+    "size": 2516445,
+    "sha256": "0c21309deaf64d5290581287ce2e529cbee3e8ee0c75077405fecb1ef03a6cfd"
+  },
+  "docs/media/tram_v2.mp4": {
+    "size": 2637947,
+    "sha256": "b91a23e5fb2a7acd70e898cef0da082047fb76c2923d3c0660e754a76efac825"
+  }
+}

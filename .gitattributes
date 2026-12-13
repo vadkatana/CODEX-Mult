@@ -1,0 +1,10 @@
+# Keep exact bytes of revision inputs even when core.autocrlf is enabled.
+* -text
+*.blend binary
+*.png binary
+*.jpg binary
+*.wav binary
+*.mp3 binary
+*.mp4 binary
+*.py diff=python
+*.md text eol=lf

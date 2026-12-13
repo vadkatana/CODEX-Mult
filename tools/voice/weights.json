@@ -1,0 +1,6 @@
+{
+ "file":"v5_cis_base_nostress.jit","source":"https://models.silero.ai/models/tts/ru/v5_cis_base_nostress.jit",
+ "sha256":"d7d361caf78b8480bcd65a0c367af665a2bf6f06c8507306e3781dc7c6ce781b",
+ "repository":"https://github.com/snakers4/silero-models/tree/e382298387332f2bf461fe6eadfde99104611b0c",
+ "license":"MIT","notice":"third_party/silero/LICENSE_CIS","reference":"third_party/silero/v5_cis_base_jit.ipynb"
+}

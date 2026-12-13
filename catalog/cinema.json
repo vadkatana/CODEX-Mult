@@ -1,0 +1,102 @@
+{
+ "version": 2,
+ "actions":["reach"], "vehicles":["car","tram"], "provider":"silero", "template":"docs/cinema.md",
+ "extends": "catalog/studio.json",
+ "voice_ids": "catalog/silero.json",
+ "auditions": "catalog/voice_lab.json",
+ "fps": 30,
+ "profiles": {
+  "fast": [
+   640,
+   360,
+   4
+  ],
+  "standard": [
+   1280,
+   720,
+   8
+  ],
+  "cinematic": [
+   1920,
+   1080,
+   16
+  ]
+ },
+ "orientation": [
+  "landscape",
+  "portrait"
+ ],
+ "schemes": [
+  "night",
+  "day",
+  "sunset",
+  "cool",
+  "dramatic",
+  "backlight"
+ ],
+ "cameras": [
+  "establishing",
+  "wide",
+  "full",
+  "medium",
+  "mcu",
+  "close",
+  "extreme",
+  "over",
+  "reverse",
+  "low",
+  "high",
+  "top",
+  "dutch",
+  "pov",
+  "track",
+  "dolly_in",
+  "dolly_out",
+  "orbit",
+  "crane",
+  "reveal",
+  "push",
+  "pull",
+  "whip",
+  "rack",
+  "handheld",
+  "static",
+  "shake"
+ ],
+ "transitions": [
+  "cut",
+  "match",
+  "jump",
+  "action",
+  "fade_in",
+  "fade_out",
+  "dissolve",
+  "dip",
+  "whip",
+  "j_cut",
+  "l_cut"
+ ],
+ "props": [
+  "kiosk",
+  "tram_stop",
+  "car",
+  "wires",
+  "reading_lamp",
+  "books",
+  "service_pipe",
+  "planter"
+ ],
+ "visemes": [
+  "rest",
+  "open",
+  "A",
+  "O",
+  "U",
+  "I",
+  "E",
+  "MBP",
+  "FV",
+  "mid"
+ ],
+ "story": "stories/tram_v2.json"
+}

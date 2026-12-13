@@ -1,0 +1,18 @@
+{
+  "checked_frames": 300,
+  "max_ankle_error": 3.1040231147507516e-06,
+  "worst_key_error": 2.9182434135854862e-08,
+  "strongest_mbp": 0.9958000183105469,
+  "mbp_frame": 271,
+  "shapes": [
+    "A",
+    "E",
+    "FV",
+    "I",
+    "MBP",
+    "O",
+    "U",
+    "mid",
+    "open"
+  ]
+}

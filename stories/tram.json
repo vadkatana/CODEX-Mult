@@ -1,0 +1,54 @@
+{
+ "version":1,"id":"tram","title":"Последний трамвай","duration":10,"fps":24,"resolution":[960,540],
+ "characters":{"max":{"preset":"hero"},"nika":{"preset":"courier"}},
+ "scenes":[{
+  "location":"night_street","length":240,"transition":"cut",
+  "cast":{"max":[-2.15,1.8,43],"nika":[1.68,0.2,-48]},
+  "lighting":{"strength":1,"color":"ffecdf"},
+  "actions":[
+   {"actor":"max","do":"walk","at":1,"end":37,"to":[-1.42,0]},
+   {"actor":"max","do":"stop","at":36,"end":50},
+   {"actor":"max","do":"look","at":28,"end":101,"angle":20},
+   {"actor":"max","do":"talk","at":33,"end":82},
+   {"actor":"nika","do":"cross","at":10,"end":114,"blend":14},
+   {"actor":"nika","do":"look","at":43,"end":124,"angle":-15},
+   {"actor":"nika","do":"talk","at":92,"end":125,"strength":0.45},
+   {"actor":"nika","do":"look","at":128,"end":199,"angle":66,"blend":9},
+   {"actor":"max","do":"look","at":131,"end":202,"angle":12,"blend":10},
+   {"actor":"max","do":"point","side":"R","at":151,"end":198,"blend":13},
+   {"actor":"nika","do":"talk","at":202,"end":222},
+   {"actor":"nika","do":"turn","at":214,"end":232,"angle":30},
+   {"actor":"max","do":"look","at":204,"end":240,"angle":-27}
+  ],
+  "emotions":[
+   {"actor":"max","at":29,"end":88,"name":"doubt"},
+   {"actor":"nika","at":4,"end":72,"name":"squint","strength":0.36},
+   {"actor":"nika","at":81,"end":120,"name":"confident"},
+   {"actor":"nika","at":129,"end":184,"name":"fear"},
+   {"actor":"max","at":130,"end":162,"name":"surprise"},
+   {"actor":"max","at":165,"end":198,"name":"doubt"},
+   {"actor":"nika","at":198,"end":222,"name":"anger","strength":0.45}
+  ],
+  "dialogue":[
+   {"actor":"max","at":31,"end":88,"text":"Здесь ещё ходят трамваи?"},
+   {"actor":"nika","at":92,"end":128,"text":"Уже лет десять нет."},
+   {"actor":"max","at":163,"end":197,"text":"А это тогда что?"},
+   {"actor":"nika","at":203,"end":229,"text":"Бежим!"}
+  ],
+  "cameras":[
+   {"at":1,"type":"track","actor":"max","angle":12,"span":12.8,"center":[0,0,3.15]},
+   {"at":41,"type":"medium","actor":"max","angle":14,"center":[-1.6,0,5],"span":4.65},
+   {"at":88,"type":"over","actor":"nika","from":"max","span":5.3},
+   {"at":128,"type":"push","actor":"nika","angle":-6,"span":5.15},
+   {"at":159,"type":"medium","actor":"max","angle":-6,"center":[-0.09,0,4.52],"span":7.55},
+   {"at":199,"type":"low","actor":"nika","center":[0,0,3.67],"span":10.25}
+  ],
+  "effects":[
+   {"type":"rain","at":1,"end":240,"amount":115,"color":"637d9d"},
+   {"type":"light","at":129,"end":176,"position":[-3,-3,4],"color":"ffe0ac","amount":42},
+   {"type":"light","at":203,"end":240,"position":[3,-2,3.8],"color":"ffd496","amount":52}
+  ],
+  "audio":[{"type":"ambience","at":1},{"type":"music","at":1,"gain":0.51},{"type":"steps","at":10,"end":38},{"type":"bell","at":129,"end":165,"pan":-0.64},{"type":"bell","at":137,"end":173,"pan":-0.31},{"type":"rumble","at":126,"end":240,"gain":0.68},{"type":"swish","at":229}]
+ }]
+}
+

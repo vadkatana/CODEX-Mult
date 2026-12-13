@@ -1,0 +1,7 @@
+01 / 0001–0044  establishing   max        cut        ручной план
+01 / 0045–0109  mcu            max        j_cut      ручной план
+01 / 0110–0159  over           nika       cut        ручной план
+01 / 0160–0200  push           nika       cut        ручной план
+01 / 0201–0253  low            max        cut        ручной план
+01 / 0254–0275  close          nika       cut        ручной план
+01 / 0276–0300  dolly_out      max        action     ручной план

@@ -1,0 +1,11 @@
+{
+ "texts":["Т+ы сл+ышишь? | По мост+у ид+ёт посл+едний трамв+ай.","Подожд+и мен+я! | Я б+уду ч+ерез мин+уту."],
+ "voices":{
+  "01_male_calm":{"voice":"ru_dmitriy","speed":0.95,"pause_ms":320},
+  "02_male_bright":{"voice":"ru_igor","speed":1.055,"pause_ms":165},
+  "03_male_low":{"voice":"ru_roman","speed":0.94,"pause_ms":260},
+  "04_female_calm":{"voice":"ru_ekaterina","speed":0.97,"pause_ms":340},
+  "05_female_bright":{"voice":"ru_karina","speed":1.065,"pause_ms":180},
+  "06_narrator":{"voice":"ru_bogdan","speed":0.935,"pause_ms":415}
+ }
+}

@@ -1,0 +1,6 @@
+{"version":2,"id":"tiny_v2","title":"Тест сборки","duration":0.4,"orientation":"portrait",
+ "characters":{"one":{"preset":"hero"}},
+ "scenes":[
+ {"location":"office","length":6,"cast":{"one":[0,0,0]},"cameras":[{"at":1,"actor":"one","type":"mcu"}],"lighting":{"scheme":"sunset"}},
+ {"location":"living_room","length":6,"cast":{"one":[0,0,0]},"cameras":[{"at":1,"actor":"one","type":"medium","cut":"dissolve","frames":3}],"lighting":{"scheme":"day"}}
+ ]}
