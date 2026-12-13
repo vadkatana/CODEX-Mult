@@ -45,14 +45,15 @@ for scene_no,sc in enumerate(d['scenes']):
   s.timeline_markers.new(shot['type']+' / '+shot['actor'],frame=offset+shot['at'])
   end=sc['cameras'][j+1]['at']-1 if j+1<len(sc['cameras']) else sc['length']
   sample.add(offset+(shot['at']+end)//2)
+ paths=acting.tracks(actors,sc,profiles_,d['fps'])
  for f in range(1,sc['length']+1):
   F=f+offset
   if (job/'cancel').exists():sys.exit(0)
-  marks=acting.act(actors,sc,f,profiles_,cues,keys,offset,d['fps'])
+  marks=acting.act(actors,sc,f,profiles_,cues,keys,offset,d['fps'],paths)
   effects.feet(shadows,marks,F);effects.tick(f,F,sc,marks,state)
   camera.apply(cam,s,sc,f,F,marks,tree,issues,history)
   for k,pt in marks.items():reach[k]=max(reach.get(k,0),pt['error.L'],pt['error.R'])
-  stats.append({k:{p:list(v) for p,v in pt.items() if isinstance(v,V)} for k,pt in marks.items()})
+  stats.append({k:{p:list(v) if isinstance(v,V) else v for p,v in pt.items() if isinstance(v,(V,str))} for k,pt in marks.items()})
  offset=last
  s.frame_set(last)
 lighting.grade(s,d);s.frame_set(1)

@@ -127,6 +127,16 @@ def kit(name,x,y,z):
   lathe('Clay',[(x,y,z+r*3-.84,r,r) for r in (.28,.55)],bronze)
   for i in range(10):bar((0,0,.68),(sin(i)*.56,cos(i)*.53,rng.uniform(1,2.22)),.112,'3c7062')
 def make(sc,extra):
+ if sc['location']=='animation_lab':
+  box('Ground',(0,0,-.1),(120,120,.2),'2a3950')
+  for i in range(-40,41):
+   color='567392' if i%5==0 else '3b5068'
+   box('Grid',(i,0,.001),(.016,80,.002),color)
+   box('Grid',(0,i,.001),(80,.016,.002),color)
+  for p in sc.get('props',[]):
+   if p[0] in extra:kit(*p)
+   else:world.prop(*p)
+  return
  world.make(dict(sc,props=[p for p in sc.get('props',[]) if p[0] not in extra]))
  default={'office':[('reading_lamp',6,5,0),('planter',-6,5,0)],'living_room':[('reading_lamp',-6,5,0),('planter',5,4,0)],'warehouse':[('service_pipe',-1,7,0)],'day_street':[('car',6,2,0),('wires',0,2,0)]}
  for p in default.get(sc['location'],[])+[p for p in sc.get('props',[]) if p[0] in extra]:kit(*p)

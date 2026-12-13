@@ -52,7 +52,15 @@ def validate(d):
    for k in ('from','to'):vec(v[k],3,w)
   for p in sc.get('props',[]):
    if p[0] in C['props']:p[0]='bench'
+  if sc['location']=='animation_lab':sc['location']='empty'
+  motion=sc.pop('locomotion',{})
+  fields(motion,w,'start brake change turn through')
+  for key in ('start','brake','change','turn'):
+   if key in motion:num(motion[key],w,1,120,True)
+  check(type(motion.get('through',False)) is bool,w,'through нужен boolean')
   for a in sc.get('actions',[]):
+   if a['do']=='brisk':a['do']='walk'
+   if a['do']=='sprint':a['do']='run'
    if a['do']=='reach':
     vec(a.pop('point',None),3,w);a['do']='idle'
   for l in sc.get('dialogue',[])+[a for a in sc.get('audio',[]) if a['type']=='narrator']:

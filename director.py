@@ -10,6 +10,10 @@ if _runtime.get('pwsh'):
  os.environ['PATH']=str((ROOT/_runtime['pwsh']).parent)+os.pathsep+os.environ.get('PATH','')
 PY=BLENDER.parent/'5.2/python/bin/python.exe'
 BIN=ROOT/'tools/bin';FF=BIN/'ffmpeg.exe';PROBE=BIN/'ffprobe.exe'
+if os.name!='nt':
+ # The silent lab only needs Python with NumPy, Blender and the system codecs.
+ PY=Path(os.environ.get('TOON_PYTHON') or sys.executable)
+ FF=Path(shutil.which('ffmpeg') or FF);PROBE=Path(shutil.which('ffprobe') or PROBE)
 ENGINE=ROOT/'engine/studio'
 from engine.cinema import contract,planner,montage
 from engine.studio.story import validate as validate_v1
@@ -29,6 +33,7 @@ def validate_project(d,check_tools=True):
   missing=[str(x) for x in (BLENDER,PY,FF,PROBE) if not x.is_file()]
   if missing:raise ValueError("Нет инструментов: "+", ".join(missing))
   if d['version']==2:
+   if not contract.lines(d):return n
    for tool in (VOICE,ROOT/'tools/voice/v5_cis_base_nostress.jit',ROOT/'tools/rhubarb/rhubarb.exe'):
     if not tool.is_file():raise ValueError('Нет '+str(tool))
    return n
@@ -52,7 +57,7 @@ def create_project(story):
   h.update(p.read_bytes())
  if story['version']==2:
   if story['profile']!='fast':h.update((CIN/'quality/build.py').read_bytes())
-  for p in [*sorted(CIN.glob('*.py')),ROOT/'catalog/cinema.json',ROOT/'tools/voice/weights.json',ROOT/'catalog/silero.json']:
+  for p in [ROOT/contract.C['locomotion'],*sorted(CIN.glob('*.py')),ROOT/'catalog/cinema.json',ROOT/'tools/voice/weights.json',ROOT/'catalog/silero.json']:
    h.update(p.read_bytes())
  for scene in story['scenes']:
   for e in scene.get('dialogue',[])+scene.get('audio',[]):
@@ -74,7 +79,9 @@ def child(cmd,job,log):
 def audio(job,d):
  if d['version']==2:
   lines=contract.lines(d);save(job/'speech.json',lines)
-  child([VOICE,'-B',CIN/'voice.py',job],job,'voice.log')
+  if lines:child([VOICE,'-B',CIN/'voice.py',job],job,'voice.log')
+  else:
+   save(job/'visemes.json',{});save(job/'alignment.json',[])
   for l in lines:l.pop('file',None)
   save(job/'speech.json',lines)
   child([PY,'-B',ENGINE/'mix.py',job],job,'audio.log')

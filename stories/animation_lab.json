@@ -1,0 +1,34 @@
+{
+ "version":2,"id":"animation_lab","title":"Пластика · проба шага и опоры","duration":13,
+ "profile":"fast","auto":false,"fps":30,
+ "characters":{"max":{"preset":"hero","secondary":0.8}},
+ "scenes":[{
+  "location":"animation_lab","length":270,"cast":{"max":[0,15,0]},
+  "lighting":{"scheme":"cool","haze":0},
+  "locomotion":{"start":8,"change":12,"brake":11,"turn":6},
+  "actions":[
+   {"actor":"max","do":"idle","at":1,"end":12},
+   {"actor":"max","do":"walk","at":13,"end":67,"to":[0,10.35]},
+   {"actor":"max","do":"brisk","at":68,"end":88,"to":[0,7.3]},
+   {"actor":"max","do":"run","at":89,"end":130,"to":[0,-2.5]},
+   {"actor":"max","do":"sprint","at":131,"end":166,"to":[0,-14.5]},
+   {"actor":"max","do":"run","at":167,"end":189,"to":[0,-18.5]},
+   {"actor":"max","do":"turn","at":190,"end":225,"angle":180},
+   {"actor":"max","do":"walk","at":226,"end":261,"to":[0,-15.4]},
+   {"actor":"max","do":"stop","at":255,"end":267,"strength":0.52}
+  ],
+  "cameras":[{"at":1,"type":"track","angle":90,"actor":"max","span":14.4}]
+ },{
+  "location":"animation_lab","length":120,"cast":{"max":[0,0,0]},
+  "lighting":{"scheme":"cool","haze":0},"locomotion":{},
+  "actions":[
+   {"actor":"max","do":"hit","at":1,"end":12,"strength":0.65},
+   {"actor":"max","do":"fall","at":7,"end":26},
+   {"actor":"max","do":"rise","at":34,"end":58},
+   {"actor":"max","do":"talk","at":61,"end":96,"side":"L","strength":0.8},
+   {"actor":"max","do":"reach","at":85,"end":118,"side":"R","point":[-1.42,-1.34,4.35],"blend":12}
+  ],
+  "emotions":[{"actor":"max","name":"surprise","at":1,"end":30},{"actor":"max","name":"confident","at":77,"end":116}],
+  "cameras":[{"at":1,"type":"full","angle":38,"actor":"max","span":13.6}]
+ }]
+}

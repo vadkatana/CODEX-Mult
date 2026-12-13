@@ -17,8 +17,8 @@ def plan(sc,fps,auto):
  if auto:
   candidates=[]
   for a in sc.get('actions',[]):
-   if a['do'] in ['walk','run','fall','rise','punch','jump','dodge','sit','point','turn']:
-    kind='track' if a['do'] in ('walk','run') else ('wide' if a['do']=='punch' else 'full')
+   if a['do'] in ['walk','brisk','run','sprint','fall','rise','punch','jump','dodge','sit','point','turn']:
+    kind='track' if a['do'] in ('walk','brisk','run','sprint') else ('wide' if a['do']=='punch' else 'full')
     candidates.append((a['at'],dict(actor=a['actor'],type=kind,reason=a['do'],**(group() if kind=='wide' else {}))))
   for l in sc.get('dialogue',[]):
    k=l['actor'];who=l.get('listener',other(k));at=l['at'];duration=l['end']-at+1
