@@ -1,6 +1,16 @@
-# Toon Factory · Phase 4.1
+# Toon Factory · Phase 5 · Studio
 
-Базовая версия **v0.4.0**. Локальный Director Engine создаёт анимацию из JSON в Blender Eevee с русской озвучкой Silero на CPU. Для работы над ригом можно сразу открыть [героя](assets/characters/character_v2.blend) и [сцену трамвая](assets/animations/tram_v2.blend) в Blender 5.2.1. [Эталонный ролик](docs/media/tram_v2.mp4) длится 10 секунд, 640 × 360, 300 кадров. В этой ветке доступна [лаборатория движения](docs/animation.md) и [сравнение с исходной версией](docs/media/motion_compare.mp4). Для включения в Story V2 добавьте в сцену `"locomotion": {}`.
+**Локальная веб-студия** для постановки, озвучки и рендера мультфильмов через Director Engine. На подготовленном Windows-компьютере откройте **`start-studio.cmd`** в корне проекта. При первом запуске установка интерфейса требует интернета. Затем студия откроется в браузере на [127.0.0.1:7865](http://127.0.0.1:7865). На новом компьютере сначала выполните bootstrap по инструкции ниже.
+
+[Руководство Studio](docs/studio_manual.md) · [Проверки и ограничения](docs/phase5_report.md) · [Состояние проекта](docs/PROJECT_STATE.md)
+
+![Редактор с кадром «Последнего трамвая», планами, таймлайном и инспектором камеры](docs/media/studio.jpg)
+
+Выберите «Проекты» → «Новый проект», добавьте актёров, движения, реплики и камеры. В центре рендера начните с раскадровки и кадра FAST. Кнопка «Экспорт MP4» доступна в завершённом задании. Студия сохраняет проекты и очередь на компьютере. Исходные JSON в `stories/` остаются образцами.
+
+## Director Engine · Phase 4.1
+
+База Studio — **ac358e6**. Предыдущий релиз Phase 4 отмечен тегом **v0.4.0**. Локальный Director Engine создаёт анимацию из JSON в Blender Eevee с русской озвучкой Silero на CPU. Для работы над ригом можно сразу открыть [героя](assets/characters/character_v2.blend) и [сцену трамвая](assets/animations/tram_v2.blend) в Blender 5.2.1. [Эталонный ролик](docs/media/tram_v2.mp4) длится 10 секунд, 640 × 360, 300 кадров. В этой ветке доступна [лаборатория движения](docs/animation.md) и [сравнение с исходной версией](docs/media/motion_compare.mp4). Для включения в Story V2 добавьте в сцену `"locomotion": {}`.
 
 ## Установка на другом ПК
 
@@ -11,14 +21,17 @@ Windows 10/11 x64, AVX2, видеокарта и драйвер с поддер�
 ```powershell
 git clone https://github.com/vadkatana/CODEX-Mult.git ToonFactory
 Set-Location ToonFactory
-git switch feature/animation-overhaul
+git switch feature/toon-factory-studio
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\bootstrap.ps1
 . .\scripts\activate.ps1
+.\start-studio.cmd
 ```
 
 ExecutionPolicy действует только на этот процесс. Если политика текущего терминала запрещает локальные скрипты, откройте PowerShell через powershell.exe -NoProfile -ExecutionPolicy Bypass и в нём выполните активацию. Для повторного запуска достаточно перейти в корень и выполнить `. .\scripts\activate.ps1`. При переносе рабочего дерева клонируйте его заново и повторите bootstrap. Виртуальное окружение и tools/runtime.json между компьютерами не копируются.
 
 Скрипт определяет CPU, RAM, GPU и свободное место, проверяет версии Python, PowerShell и Blender, находит встроенный Python Blender. Если инструментов нет, загружает проверенные по SHA-256 дистрибутивы. Python устанавливается на уровне текущего пользователя, без изменения системного PATH. Остальное разворачивается локально в tools. Временные файлы лежат в temp. При нестандартной установке передайте -BlenderPath и -PythonPath с полными путями к exe. Для повторного использования уже проверенных загрузок есть -DownloadCache с путём каталога. Повторный запуск проверяет установку. -VerifyOnly запрещает загрузки. При несовпадении SHA-256 остановитесь и проверьте источник. Не отключайте проверку. Список [загрузок](setup/downloads.json), условия [использования голосов](docs/phase4_report.md) и [источники движения](docs/animation.md#источник-и-права) приведены отдельно.
+
+После слияния ветки Studio в main шаг переключения ветки можно пропустить. Для повторного запуска Studio достаточно `start-studio.cmd`. Команды ниже предназначены для проверки движка разработчиками.
 
 ## Проверка без рендера
 

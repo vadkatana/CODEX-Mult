@@ -88,3 +88,11 @@ id_ed25519*
 Thumbs.db
 desktop.ini
 
+
+# Toon Factory Studio
+/studio/ui/node_modules/
+/studio/ui/dist/
+/studio/ui/test-results/
+/studio/ui/playwright-report/
+/assets/audio/studio/
+/.ruff_cache/
