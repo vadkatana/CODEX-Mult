@@ -1,10 +1,13 @@
 from motion import plan,amount
 from skeleton import *
 import portrait
-def animate(actor,a,sc,f,profile,cues,offset,fps):
+from stride import Track, TRAVEL
+from support import constrained
+def animate(actor,a,sc,f,profile,cues,offset,fps,track=None):
  # A run through the cut keeps its velocity instead of stopping on the last frame.
  events=[]
  for e in sc.get('actions',[]):
+  if track and e['do'] in TRAVEL:continue
   if e['do']=='run' and e['end']==sc['length']:
    start=sc['cast'][e['actor']][:2]
    for prev in events:
@@ -34,6 +37,7 @@ def animate(actor,a,sc,f,profile,cues,offset,fps):
   if e['actor']!=actor:continue
   strength=amount(e,f);u=clamp((f-e['at'])/(e['end']-e['at']));kind=e['do']
   if kind=='look':gaze+=.61*pulse(f-e['at'],-4,0,3,11)*(1 if e.get('angle',0)>0 else -1)
+  if track and kind in TRAVEL:continue
   if kind=='turn':look+=e['angle']*.28*sin(pi*u);tilt+=strength*2
   if kind=='talk':
    side=1 if e.get('side','R')=='L' else -1
@@ -60,7 +64,7 @@ def animate(actor,a,sc,f,profile,cues,offset,fps):
     args['arms'][d]=[p.lerp(t,blend) for p,t in zip(args['arms'][d],(upper,lower))]
    tilt+=3.4*blend*sin(phase);pitch+=5*blend;nod-=5*blend
   if kind=='stop':nod+=3.6*strength*cos(2*pi*u)
-  if kind=='reach' and strength:
+  if not track and kind=='reach' and strength:
    d=-1 if e.get('side','R')=='R' else 1;L='.R' if d<0 else '.L'
    start=solve(a,**args)[1]['upper_arm'+L];v=q.inverted()@(V(e['point'])-start)/a.scale.x
    axis=v.normalized();pole=V((d*.43,.21,-.74));pole=(pole-axis*pole.dot(axis)).normalized()
@@ -75,18 +79,41 @@ def animate(actor,a,sc,f,profile,cues,offset,fps):
  shift.z=min(shift.z,0) if abs(walk)>.12 else shift.z
  pivot+=shift;loc+=q@shift*a.scale.x
  args['info']=loc,q,pivot,feet,(pitch,twist,nod,look,tilt),walk
+ if track:
+  # Preserve authored upper-body gestures while the gait controls the feet.
+  gestures={d:pair[:] for d,pair in args['arms'].items()}
+  track.apply(f,args)
+  for e in sc.get('actions',[]):
+   if e['actor']!=actor or e['do'] not in ('talk','point','cross','reach','surprise','fear','anger'):continue
+   strength=amount(e,f)
+   if not strength:continue
+   d=1 if e.get('side','R')=='L' else -1
+   if e['do']=='reach':
+    args.setdefault('reaches',{})[d]=(V(e['point']),strength)
+   elif 'wrists' in args:
+    for side in ([d] if e['do'] in ('talk','point') else [-1,1]):
+     args['arms'][side]=[v.lerp(g,strength) for v,g in zip(args['arms'][side],gestures[side])]
  return args,face,target,breath,beat
-def act(cast,sc,f,profiles,cues,keys,offset,fps):
+def tracks(cast,sc,profiles,fps):
+ if 'locomotion' not in sc and not any(e['do'] in ('sprint','brisk') for e in sc.get('actions',[])):return {}
+ return {k:Track(sc,k,cast[k],profiles[k],fps) for k in sc['cast']}
+
+def act(cast,sc,f,profiles,cues,keys,offset,fps,paths=None):
  F=offset+f
- data={k:animate(k,cast[k],sc,f,profiles[k],cues,offset,fps) for k in sc['cast']}
- sol={k:solve(cast[k],**v[0]) for k,v in data.items()}
+ data={k:animate(k,cast[k],sc,f,profiles[k],cues,offset,fps,(paths or {}).get(k)) for k in sc['cast']}
+ sol={k:constrained(cast[k],**v[0]) for k,v in data.items()}
  for k,(args,face,target,breath,beat) in data.items():
-  if target:sol[k]=solve(cast[k],goal=sol[target][1]['face'],**args)
-  a=cast[k];a.location,a.rotation_quaternion=args['info'][:2]
+  if target:sol[k]=constrained(cast[k],goal=sol[target][1]['face'],**args)
+  a=cast[k];loc,rotation=args['info'][:2]
+  if paths and a.rotation_quaternion.dot(rotation)<0:rotation.negate()
+  a.location,a.rotation_quaternion=loc,rotation
   for prop in ['location','rotation_quaternion']:a.keyframe_insert(data_path=prop,frame=F)
   for bone,q in sol[k][0].items():
    p=a.pose.bones[bone]
-   if bone.startswith('clavicle'):q=q@rx((breath+beat)*1.3)
+   if bone.startswith('clavicle'):
+    d=1 if bone.endswith('.L') else -1
+    free=1-args.get('reaches',{}).get(d,(None,0))[1]
+    q=q@rx((breath+beat)*1.3*free)
    if p.rotation_quaternion.dot(q)<0:q.negate()
    p.rotation_quaternion=q;p.keyframe_insert(data_path='rotation_quaternion',frame=F)
   for side in ['R','L']:
@@ -102,6 +129,6 @@ def act(cast,sc,f,profiles,cues,keys,offset,fps):
   for name in list(a.keys()):
    if type(a[name])==float:
     a[name]=float(clamp(face.get(name,0)));a.keyframe_insert(data_path='["'+name+'"]',frame=F)
-  portrait.pose(keys[k],a,cues.get(k,{}).get(str(F)),F)
+  if keys is not None:portrait.pose(keys[k],a,cues.get(k,{}).get(str(F)),F)
  return {k:x[1] for k,x in sol.items()}
 

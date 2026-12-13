@@ -1,6 +1,6 @@
 {
  "version": 2,
- "actions":["reach"], "vehicles":["car","tram"], "provider":"silero", "template":"docs/cinema.md",
+ "actions":["reach","brisk","sprint"], "locomotion":"catalog/strides.json", "locations":["animation_lab"], "vehicles":["car","tram"], "provider":"silero", "template":"docs/cinema.md",
  "extends": "catalog/studio.json",
  "voice_ids": "catalog/silero.json",
  "auditions": "catalog/voice_lab.json",

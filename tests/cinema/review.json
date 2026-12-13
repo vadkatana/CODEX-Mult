@@ -1,0 +1,15 @@
+{
+  "animation_lab": {
+    "actor":"max",
+    "clips":{
+      "walk_test":[13,88], "run_test":[89,130], "sprint_test":[131,166],
+      "turn_test":[184,231], "fall_test":[271,330], "gesture_test":[331,390],
+      "transitions_test":[1,270]
+    }
+  },
+  "tram_41": {
+    "actor":"max",
+    "reference":"docs/media/tram_v2.mp4",
+    "ranges":[[1,58],[257,300]]
+  }
+}
