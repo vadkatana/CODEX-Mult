@@ -200,12 +200,14 @@ def drive(actors, profiles, keys, cues, sc, row, f, F, walk, continuous):
             pb.rotation_quaternion = q
             insert(pb, F, "rotation_quaternion")
         for side in ["R", "L"]:
+            spread = acting.opening(sc, k, side, f)
             for n in range(4):
                 b = a.pose.bones["digit" + str(n) + "." + side]
-                b.rotation_quaternion = rz(
+                base_rotation = rz(
                     (1 if side == "L" else -1)
                     * (3 * sin(0.132 * F + n) + (-25 if pose in ("wave", "lift", "throw") else 0))
                 )
+                b.rotation_quaternion = acting.digit(b, base_rotation, side, n, spread)
                 insert(b, F, "rotation_quaternion")
         for name in list(a.keys()):
             if type(a[name]) == float and name != "tf_height":

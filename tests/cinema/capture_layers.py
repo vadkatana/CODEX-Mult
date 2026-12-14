@@ -64,3 +64,30 @@ assert diff < .001 and reach > .15 and peak < 25
 for i in [0,90,120]:
     assert all((applied[i][0]["hand."+s]-reference[i][0]["hand."+s]).length < .001 for s in ("L","R"))
 print("Layering and retrieval OK")
+
+# Compare the unmasked arm to both the walk alone and a two-arm capture.
+from acting import opening, digit
+sc["actions"][-1].update(capture=keys["111_37"],capture_side="R",palm=.9)
+director.validate(story)
+single = probe(sc)
+def distance(result,side):
+    return sum((v[0]["hand."+side]-base[0]["hand."+side]).length
+               for v,base in zip(result,reference))
+print("Free hand total deviation",distance(single,"L"),distance(applied,"L"))
+assert distance(single,"L") < .3*distance(applied,"L")
+assert abs(distance(single,"R")-distance(applied,"R")) < .001
+assert opening(sc,"max","R",20) == .9 and opening(sc,"max","L",20) == 0.
+assert opening(sc,"max","R",90) == 0.
+finger = rig.pose.bones["digit0.R"]
+q = finger.rotation_quaternion
+assert digit(finger,q,"R",0,0.) == q
+assert abs(q.dot(digit(finger,q,"R",0,.9))) < .999
+for bad in (dict(capture_side="right"), dict(palm=-.01), dict(palm=1.1)):
+    invalid = copy.deepcopy(story)
+    invalid["scenes"][0]["actions"][-1].update(bad)
+    try:
+        director.validate(invalid)
+    except ValueError:
+        continue
+    raise AssertionError("Invalid hand control")
+print("Arm mask and finger opening OK")

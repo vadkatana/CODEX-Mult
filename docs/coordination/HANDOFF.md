@@ -94,3 +94,7 @@ ID ролей и координаты подставить из своей по�
 $bl = (Get-Content ./tools/runtime.json -Raw | ConvertFrom-Json).blender
 & $bl -b --disable-autoexec $file --python-exit-code 1 -P engine/cinema/contact_review.py -- --rig Cast.max --soles max_Sole.L max_Sole.R --frames 1 90 --bone upper_arm.R --bone forearm.R
 ```
+
+## TF2-016
+
+Выберите на дорожке отдельное действие Idle с клипом «Приветствие». Для него установите «Руки в клипе → Только правая» и «Раскрытие пальцев» 0,9. Оставьте цикл перемещения отдельным действием. Маска выбирает сторону из записи и не зеркалит исходник. Для другого персонажа проверьте кости digit0–3 обеих кистей в rig_report.

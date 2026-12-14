@@ -787,8 +787,25 @@ function ClipEditor({ item: v, group: g, index: i }: { item: Data; group: Group;
               if (key) {
                 s.locomotion ??= {}
                 e.capture = key
-              } else delete e.capture
+              } else {
+                delete e.capture
+                delete e.capture_side
+                delete e.palm
+              }
             })} />}
+            {v2 && v.capture && !moving.includes(v.do) && (
+              <>
+                <label className="field">
+                  <span>Руки в клипе</span>
+                  <select value={v.capture_side || 'both'} onChange={(e) => set('capture_side', e.target.value)}>
+                    <option value="both">Обе руки</option>
+                    <option value="R">Только правая</option>
+                    <option value="L">Только левая</option>
+                  </select>
+                </label>
+                {numeric('palm', 'Раскрытие пальцев', 0, 0, 1, 0.05, '', true)}
+              </>
+            )}
           </>
         )}
         {['actions', 'emotions'].includes(g) && (

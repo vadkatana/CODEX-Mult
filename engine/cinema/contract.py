@@ -71,6 +71,8 @@ def validate(d):
     if kind in GAITS:check(source==kind,w,'несовместимый цикл')
     else:
      check(kind in OVERLAYS and source in UPPER,w,'несовместимый жест')
+     member(a.pop('capture_side','both'),['L','R','both'],w)
+     num(a.pop('palm',0),w,0,1)
      windows=upper.setdefault(a['actor'],[])
      check(not any(lo<=a['end'] and a['at']<=hi for lo,hi in windows),w,'пересечение жестов')
      windows.append((a['at'],a['end']))

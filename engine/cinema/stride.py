@@ -375,6 +375,8 @@ class Track:
             twist += weight * max(-26, min(26, chest.z*50))
             nod += weight * max(-14, min(14, (pose["head"].to_euler().x-chest.x)*45))
             for d, suffix in SIDES:
+                if event.get("capture_side", "both") not in ("both", suffix[1]):
+                    continue
                 dst = args["arms"][d]
                 # Transport the elbow in the shoulder's moving basis. Blending
                 # forearms independently can take the opposite arc through a wave.
