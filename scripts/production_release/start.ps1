@@ -1,4 +1,4 @@
-param([string]$RootPath)
+param([string]$RootPath, [switch]$CheckFrames)
 $ErrorActionPreference = 'Stop'
 # Runs from the runtime subdirectory of a stand-alone release.
 $release = Split-Path -Parent $PSScriptRoot
@@ -21,7 +21,7 @@ $pythonExe = Resolve-ProductionBinary $config.python
 $blender = Resolve-ProductionBinary $config.blender
 $ffmpeg = Resolve-ProductionBinary 'tools/bin/ffmpeg.exe'
 $ffprobe = Resolve-ProductionBinary 'tools/bin/ffprobe.exe'
-if (Get-Process blender -ErrorAction SilentlyContinue) { throw 'Close other Blender sessions before rendering.' }
+if (!$CheckFrames -and (Get-Process blender -ErrorAction SilentlyContinue)) { throw 'Close other Blender sessions before rendering.' }
 $env:TEMP = $env:TMP = Join-Path $root 'temp'
 $env:BLENDER_USER_RESOURCES = Join-Path $root 'temp/blender'
 New-Item -ItemType Directory -Force -Path $env:TEMP,$env:BLENDER_USER_RESOURCES | Out-Null
@@ -30,7 +30,8 @@ if ([IO.Path]::GetPathRoot($release) -ne [IO.Path]::GetPathRoot($root)) {
 }
 $arguments = @('-I','-B','-X','utf8',(Join-Path $PSScriptRoot 'deliver.py'),$release,
     '--project',$root,'--blender',$blender,'--ffmpeg',$ffmpeg,'--ffprobe',$ffprobe)
-if (Test-Path -LiteralPath (Join-Path $release 'verify.only')) { $arguments += '--verify' }
+if ($CheckFrames) { $arguments += '--check-frames' }
+elseif (Test-Path -LiteralPath (Join-Path $release 'verify.only')) { $arguments += '--verify' }
 else {
     $budget = (Get-Content -LiteralPath (Join-Path $release 'release.json') -Raw -Encoding UTF8 | ConvertFrom-Json).vram_mib
     if ($budget) { $arguments += @('--vram', [string]$budget) }

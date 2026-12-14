@@ -34,7 +34,7 @@ def package(source, mix, dest, name, vram=0):
         for file in ("quality.py", "telemetry.py", "deliver.py"):
             shutil.copyfile(Path(__file__).with_name(file), runtime / file)
         shutil.copyfile(scripts / "start.ps1", runtime / "start.ps1")
-        for stem in ("RENDER", "STOP"):
+        for stem in ("RENDER", "STOP", "CHECK"):
             shutil.copyfile(scripts / (stem + ".cmd"), folder / f"{stem}_{name.split('_')[0]}.cmd")
         start = 1
         for i, (low, high) in enumerate(style["reels"], 1):

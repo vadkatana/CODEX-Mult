@@ -130,13 +130,38 @@ def preflight(root, ff, probe):
         probe_movie(probe, clip, 6)
 
 
+def output_dir(root):
+    return root / "output" / quality.digest(root / "release.json")[:16]
+
+
+def frame_inventory(root, manifest):
+    """Read-only check of the current release, including a stopped render."""
+    out = output_dir(root)
+    missing, damaged, verified = [], [], 0
+    for i, reel in enumerate(manifest["reels"], 1):
+        folder = out / f"part_{i:02}" / "ultra"
+        source = folder / "source.json"
+        if source.exists():
+            meta = json.loads(source.read_text(encoding="utf-8"))
+            require(meta["source"] == reel["sha256"] and meta["samples"] == manifest["samples"]
+                    and meta["size"] == manifest["resolution"] and meta["fps"] == FPS,
+                    f"Mismatched cache in part {i:02}")
+        for n in range(reel["first"], reel["last"] + 1):
+            path = folder / f"{n:06}.png"
+            if not path.exists():
+                missing.append(n)
+            elif not source.is_file() or not quality.valid(path):
+                damaged.append(n)
+            else:
+                verified += 1
+    return verified, missing, damaged
+
+
 def render(root, manifest, blender, ff, probe, budget):
-    out = root / "output" / quality.digest(root / "release.json")[:16]
+    out = output_dir(root)
     out.mkdir(exist_ok=True, parents=True)
     quality.guard(out)
     cancel = root / "STOP"
-    if cancel.exists():
-        cancel.rename(root / f"stopped-{time.time_ns()}")
     completed = []
     state = out / "progress.json"
     images = {}
@@ -190,7 +215,7 @@ def render(root, manifest, blender, ff, probe, budget):
     meta.update(stage="verified")
     write(state, meta)
     print("Verified movies:", out, flush=True)
-    if os.name == "nt":
+    if os.name == "nt" and not os.getenv("TF_NO_EXPLORER"):
         os.startfile(str(out))
 
 
@@ -202,16 +227,33 @@ def main():
     parser.add_argument("--ffprobe", default="ffprobe")
     parser.add_argument("--project", type=Path)
     parser.add_argument("--vram", type=int, default=0)
-    parser.add_argument("--verify", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--verify", action="store_true")
+    mode.add_argument("--check-frames", action="store_true")
     args = parser.parse_args()
     root = args.folder.resolve(strict=True)
     manifest = verify(root)
     print("Verified package:", manifest["frames"], "frames", flush=True)
     if args.verify:
         return
+    if args.check_frames:
+        preflight(root, args.ffmpeg, args.ffprobe)
+        count, missing, damaged = frame_inventory(root, manifest)
+        print(f"Verified PNG: {count} | Missing: {len(missing)} | Invalid: {len(damaged)}")
+        for label, numbers in (("Missing", missing), ("Invalid", damaged)):
+            if numbers:
+                print(label, "(first 20):", *numbers[:20])
+        if damaged:
+            raise SystemExit(3)
+        if missing:
+            print("Incomplete. Run RENDER to produce the remaining frames.")
+        return
     require(args.blender and Path(args.blender).is_file(), "Missing Blender")
     project = args.project.resolve(strict=True) if args.project else root
     with lock(project / "projects/.studio"):
+        cancel = root / "STOP"
+        if cancel.exists():
+            cancel.rename(root / f"stopped-{time.time_ns()}")
         preflight(root, args.ffmpeg, args.ffprobe)
         render(root, manifest, args.blender, args.ffmpeg, args.ffprobe, args.vram)
 

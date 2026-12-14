@@ -46,6 +46,23 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             deliver.verify(self.folder)
 
+    def test_frame_inventory(self):
+        manifest = self.make()
+        self.assertTrue((self.folder / 'CHECK_Sample.cmd').is_file())
+        out = deliver.output_dir(self.folder)
+        self.assertEqual(deliver.frame_inventory(self.folder, manifest), (0, list(range(1, 61)), []))
+        self.assertFalse(out.exists())
+        folder = out / "part_01" / "ultra"
+        folder.mkdir(parents=True)
+        (folder / "000002.png").write_bytes(b"partial frame")
+        meta = dict(source=manifest["reels"][0]["sha256"], samples=16, size=[1280, 720], fps=30)
+        deliver.write(folder / "source.json", meta)
+        good, missing, invalid = deliver.frame_inventory(self.folder, manifest)
+        self.assertEqual((good, len(missing), invalid), (0, 59, [2]))
+        deliver.write(folder / "source.json", dict(meta, source="other"))
+        with self.assertRaisesRegex(ValueError, "Mismatched cache"):
+            deliver.frame_inventory(self.folder, manifest)
+
     def test_gap(self):
         self.pack['direction']['reels'] = [[1, 1]]
         with self.assertRaises(ValueError):
@@ -71,6 +88,14 @@ class Tests(unittest.TestCase):
         png = folder / 'pic.png'
         subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=s=1280x720",
                         "-frames:v", "1", "-threads", "1", png], check=True)
+        manifest = deliver.verify(folder)
+        cache = deliver.output_dir(folder) / "part_02" / "ultra"
+        cache.mkdir(parents=True)
+        deliver.write(cache / "source.json", dict(source=manifest["reels"][1]["sha256"],
+                      size=[1280, 720], fps=30, samples=16))
+        shutil.copyfile(png, cache / "000031.png")
+        good, missing, invalid = deliver.frame_inventory(folder, manifest)
+        self.assertEqual((good, len(missing), invalid), (1, 59, []))
         images = {i: png for i in range(31, 37)}
         movies = []
         for overlay in (False, True):
