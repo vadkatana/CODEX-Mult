@@ -67,6 +67,31 @@ class Launchers(unittest.TestCase):
         self.invoke(script)
 
 
+    def test_pinned_worktree(self):
+        def git(*args):
+            return subprocess.check_output(["git","-C",self.root,*args]).strip()
+        git("init","-q")
+        tracked = self.root / "source.txt"
+        tracked.write_text("published")
+        git("add", "source.txt")
+        git("-c","user.name=Test","-c","user.email=test@example.invalid","commit","-qm","fixture")
+        sha = git("rev-parse","HEAD").decode()
+        tracked.write_text("uncommitted")
+        before = git("status","--porcelain")
+        command = [SHELL, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                   "-File", ROOT/"setup/checkout-review.ps1", "-SourceRoot", self.root,
+                   "-Commit",sha,"-CheckoutOnly"]
+        for _ in range(2):
+            process = subprocess.run(command, capture_output=True, timeout=30)
+            self.assertEqual(process.returncode,0,process.stderr)
+        other = self.root.parent / ("Toon-review-"+sha[:10]) / "source.txt"
+        self.assertEqual(other.read_text(),"published")
+        other.write_text("local edits")
+        self.assertNotEqual(subprocess.run(command,capture_output=True,timeout=30).returncode,0)
+        self.assertEqual(other.read_text(),"local edits")
+        self.assertEqual(git("status","--porcelain"),before)
+        self.assertEqual(tracked.read_text(),"uncommitted")
+
     def test_isolated_review(self):
         review = self.root.parent / "Обзор студии"
         review.mkdir()
