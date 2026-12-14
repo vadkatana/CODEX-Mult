@@ -25,3 +25,7 @@
 ## TF2-004 · проверено по первичному файлу выпуска
 
 [READMEFIRST.txt, USAGE RIGHTS](https://github.com/una-dinosauria/cmu-mocap/blob/09a07f54f3bbb58797325f009282d0b2048a2871/READMEFIRST.txt) прочитан для снимка 09a07f54. Разрешены коммерческие проекты по всему миру, автор конвертации Bruce Hahne дополнительных ограничений не ввёл. Сохранить благодарность из [animation.md](../animation.md). Загрузчик фиксирует ревизию, три пути и три хеша. Он не распространяет исходники в Git. Проверен также [GLB Kenney](https://github.com/KenneyNL/Starter-Kit-3D-Platformer/blob/3fa8a04b1c01ab23db43123d4ce814a34c3fc7f0/models/character.glb). У него четыре анимации, но нет требуемой иерархии коленей и локтей. Автоматическое применение на героях исключено.
+
+## TF2-007 · модели декораций
+
+В снимке 6927e3f7 проверены отдельные разделы Legal [Lantern](https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/Lantern/README.md), [WaterBottle](https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/WaterBottle/README.md) и [BoomBox](https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/BoomBox/README.md). Для каждой указана CC0 1.0, Microsoft. Используем несжатые файлы glTF-Binary. При изменении редакции повторить проверку. Публичный репозиторий содержит идентификаторы и хеши.

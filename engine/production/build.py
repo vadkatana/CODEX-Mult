@@ -84,6 +84,13 @@ else:
     s.world.node_tree.nodes["Background"].inputs[1].default_value = 0.36
 prev = set(s.objects)
 cars, solid, projector = lot.make(style.get("stage", {}))
+if style.get("stage", {}).get("props"):
+    from engine.production import set_assets
+    props = style["stage"]["props"]
+    if set_assets.validate(props) != pack.get("asset_hashes"):
+        raise ValueError("Set asset versions changed, recompile the pack")
+    _, usage = set_assets.place(props, M)
+    print("SET", usage, flush=True)
 b.context.view_layer.update()
 tree = camera.obstacles(
     [o for o in set(s.objects) - prev if not o.parent and o.name not in ["Breakaway roof", "Breakaway wall"]]

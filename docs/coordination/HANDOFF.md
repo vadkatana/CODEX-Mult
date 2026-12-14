@@ -57,3 +57,7 @@ if ($LASTEXITCODE) { throw 'Motion import' }
 ```
 
 ID ролей и координаты подставить из своей постановки. Для звука выполнить `python -B -m engine.production.arrange score.json temp/contact-mix --contacts pack.json` в новой папке результата. Для чистого теста можно использовать score.json с полями frames (полная длина карты) и пустым cues, если хотя бы один контакт содержит sound. Не добавлять одно событие вручную второй раз.
+
+## TF2-007
+
+Выполните `python -B -m engine.production.set_assets --find фонарь`, затем `python -B -m engine.production.set_assets --fetch Lantern WaterBottle BoomBox` и `& $bl -b --factory-startup --disable-autoexec --python-exit-code 1 -P tests/production/set_assets.py`. Для чтения копии персонажа выполните `& $bl -b --disable-autoexec $model -P engine/production/rig_report.py` с путём в $model. Не публикуйте отчёт с данными модели.

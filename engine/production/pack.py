@@ -210,6 +210,13 @@ def compile_pack(path, style=None):
     roles = style.get("roles", {})
     rules = style.get("shots", {})
     validate_staging(src, actors, style)
+    props = style.get("stage", {}).get("props", {})
+    assets = {}
+    if props:
+        from . import set_assets
+        assets = set_assets.validate(props)
+        for name in assets:
+            set_assets.source(name)
     identity = {a: src["project"] + "." + a.capitalize() for a in actors}
     people = {
         a: {
@@ -328,6 +335,7 @@ def compile_pack(path, style=None):
         images=files,
         source=src,
         direction=style,
+        **({"asset_hashes": assets} if assets else {}),
     )
 
 
