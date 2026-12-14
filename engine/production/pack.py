@@ -340,6 +340,9 @@ def ingest(path, *, activate=True):
         check(design.is_file() and design.stat().st_size <= 128_000, "Design file size")
         item = api.read(design)
         check(isinstance(item, dict) and len(item.get("locks", [])) <= 64, "Design data")
+        if "approved_model" in item:
+            from .library import asset_file
+            asset_file(identity, item["approved_model"])
         for strand in item.get("locks", []):
             check(2 <= len(strand) <= 32, "Hair curve")
             for pt in strand:

@@ -313,6 +313,23 @@ def create(src, who, pack):
         height=pack["actors"][who]["height_m"] * 3.35 / 6.09,
     )
     cfg.update({k: v for k, v in c.items() if k in ("skin", "shirt", "pants", "shoes", "accent")})
+    design = pack.get("designs", {}).get(who, {})
+    if design.get("approved_model"):
+        from engine.production.library import asset_file, load_rig
+        identity = pack["identities"][who]
+        a = load_rig(asset_file(identity, design["approved_model"]), identity, src)
+        native = float(a.get("tf_height", 0))
+        if native <= 0:
+            raise ValueError("Set tf_height to the native rest height before approval")
+        a.scale = (pack["actors"][who]["height_m"] * 3.35 / native,) * 3
+        a.name = "Cast." + who
+        a["production_status"] = "APPROVED"
+        # Foreign rigs must explicitly identify the existing speech mesh.
+        mouths = [o.data.shape_keys.key_blocks for o in a.children_recursive
+                  if o.type == "MESH" and o.get("tf_visemes") and o.data.shape_keys]
+        if len(mouths) != 1:
+            raise ValueError("Expected one tagged tf_visemes mesh")
+        return a, cfg, mouths[0]
     a = cast.create(src, who, cfg)
     a.rotation_mode = "QUATERNION"
     a["identity"] = pack["identities"][who]
@@ -322,7 +339,6 @@ def create(src, who, pack):
         key.value = 0.0
     if suit != "base":
         leather(a, suit)
-    design = pack.get("designs", {}).get(who, {})
     if suit == "field":
         crop(a, design)
     if suit == "mantle":
@@ -332,7 +348,7 @@ def create(src, who, pack):
 
 def wind(a, f, phase, lift=0.0, reveal=0.0):
     for o in a.children:
-        if not o.data.shape_keys:
+        if o.type != "MESH" or not o.data.shape_keys:
             continue
         keys = o.data.shape_keys.key_blocks
         for name, val in [("Wind", 0.35 + 0.32 * sin(phase * 0.108)), ("Lift", lift), ("Reveal", reveal)]:
