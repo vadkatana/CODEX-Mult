@@ -12,6 +12,7 @@ import {
   Settings2,
   PanelLeft,
   FileJson,
+  MessageSquareText,
   LoaderCircle,
   TriangleAlert,
   Film,
@@ -541,6 +542,12 @@ function Studio({ initial, catalog }: { initial: Project; catalog: Catalog }) {
               </button>
             ))}
             <div className="spacer" />
+            {story.version === 2 && (
+              <button onClick={() => { setPlaying(false); setModal('notes') }} title="Режиссёрская правка">
+                <MessageSquareText />
+                Правка
+              </button>
+            )}
             <button onClick={() => setModal('json')} title="Редактор JSON">
               <FileJson />
               JSON

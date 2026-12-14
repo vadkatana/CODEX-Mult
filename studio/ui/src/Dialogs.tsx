@@ -1,3 +1,4 @@
+import { Notes } from './Notes'
 import React, { useEffect, useState } from 'react'
 import {
   X,
@@ -641,6 +642,7 @@ export function Dialogs() {
   const { modal, setModal } = useStudio()
   if (!modal) return null
   const titles: Record<string, string> = {
+    notes: 'Режиссёрская правка',
     projects: 'Проекты',
     new: 'Новый проект',
     settings: 'Параметры проекта',
@@ -663,7 +665,9 @@ export function Dialogs() {
           </button>
         </div>
         <div className="dialogBody scroll">
-          {modal === 'projects' ? (
+          {modal === 'notes' ? (
+            <Notes />
+          ) : modal === 'projects' ? (
             <Projects />
           ) : modal === 'new' || modal === 'settings' ? (
             <Settings create={modal === 'new'} />

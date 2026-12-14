@@ -24,6 +24,13 @@ class Draft(BaseModel):
     revision: int = 0
 
 
+class Note(Draft):
+    text: str = Field(min_length=1, max_length=500)
+    scene: int = Field(ge=1)
+    actor: str
+    frame: int = Field(ge=1)
+
+
 class Task(BaseModel):
     revision: int = Field(ge=1)
     kind: str
@@ -167,6 +174,12 @@ def archive(pid: str, restore: bool = False):
             raise store.Conflict("Сначала завершите задания проекта")
         c.execute("UPDATE projects SET archived=? WHERE id=?", (int(not restore), pid))
     return {"ok": True}
+
+
+@app.post("/api/notes")
+def propose_note(data: Note):
+    from .notes import propose
+    return propose(data.story, data.scene, data.actor, data.frame, data.text)
 
 
 @app.get("/api/motions")

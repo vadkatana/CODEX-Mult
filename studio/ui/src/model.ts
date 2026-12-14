@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react'
 export type Group = 'actions' | 'emotions' | 'dialogue' | 'cameras' | 'audio' | 'effects' | 'props'
 export type Panel = 'scenes' | 'cast' | 'movement' | 'cameras' | 'voice' | 'set' | 'sound'
 export type Mode = 'board' | 'animatic' | 'scene' | 'frame' | 'film'
-export type Modal = 'production' | 'projects' | 'new' | 'json' | 'history' | 'render' | 'settings' | null
+export type Modal = 'notes' | 'production' | 'projects' | 'new' | 'json' | 'history' | 'render' | 'settings' | null
 export type Selection = { kind: Group | 'scene' | 'role'; index: number; actor?: string }
 export type Data = Record<string, any>
 export interface EventData extends Data {
