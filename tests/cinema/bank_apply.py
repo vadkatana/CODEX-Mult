@@ -14,7 +14,7 @@ from stride import DATA
 
 lab = director.load_story(root / "stories/animation_lab.json")
 keys = {x["metadata"]["category"]:x["key"] for x in bank.inventory()["items"]
-        if x["metadata"]["license"] == "CMU-BVH-2010"}
+        if x["metadata"]["license"] == "CMU-BVH-2010" and "take" not in x["metadata"]}
 assert len(keys) == 3, "Import CMU with scripts/motion_bank.py first"
 unchanged = deepcopy(DATA)
 lab["scenes"][0]["locomotion"]["clips"] = keys

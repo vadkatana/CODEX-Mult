@@ -83,7 +83,17 @@ def extract(path, hierarchy, start, middle, end, lead, *, mapping=None, rate=120
     first, _ = sample(start)
     last, _ = sample(end)
     travel = last - first
-    align = Quaternion((0, 0, 1), -atan2(travel.x, -travel.y)) if middle else Quaternion()
+    if middle:
+        align = Quaternion((0, 0, 1), -atan2(travel.x, -travel.y))
+    else:
+        # Keep the actor's entry heading in Director. Remove only the capture's
+        # initial yaw, preserving all subsequent turns and relative translation.
+        sample(start)
+        axis = (rig.matrix_world @ bones[names["thigh.L"]].head
+                - rig.matrix_world @ bones[names["thigh.R"]].head)
+        if axis.xy.length < .01 * length:
+            raise ValueError("Choose a start frame with an identifiable hip axis")
+        align = Quaternion((0, 0, 1), -atan2(axis.y, axis.x))
     # Uniform phase knots, time-warp the two half-cycles independently.
     half = ceil((end - start) * 30 / fps / 2)
     count = 2 * half if middle else max(1, round((end-start)*30/fps))

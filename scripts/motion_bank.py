@@ -12,7 +12,16 @@ from engine.cinema import motion_bank as bank
 from capture import extract, TAKES
 
 
+EXTRA = json.loads((ROOT / "catalog/cmu_takes.json").read_text(encoding="utf-8"))
+
+
 def cmu(kind):
+    if kind in EXTRA:
+        entry = dict(EXTRA[kind])
+        path = kind.split("_")[0].zfill(3) + "/" + kind + ".bvh"
+        return dict(entry, take=kind, source=bank.CMU + "data/" + path,
+                    rights=bank.CMU + "READMEFIRST.txt", commercial=True, reference=1,
+                    fps=120, license="CMU-BVH-2010")
     name, a, b, c, lead, sha = TAKES[kind]
     link = bank.CMU + "data/0" + name[:2] + "/" + name
     return dict(name="CMU " + name[:-4], category=kind, source=link, rights=bank.CMU + "READMEFIRST.txt",
@@ -23,7 +32,8 @@ def cmu(kind):
 def ingest(path, metadata):
     m = dict(metadata)
     bank.validate_manifest(m)
-    if m["license"] == "CMU-BVH-2010" and (m["category"] not in TAKES or m != cmu(m["category"])):
+    kind = m.get("take", m["category"])
+    if m["license"] == "CMU-BVH-2010" and (kind not in {*TAKES, *EXTRA} or m != cmu(kind)):
         raise ValueError("Use the pinned CMU manifest")
     with path.open("rb") as f:
         if hashlib.file_digest(f, "sha256").hexdigest() != m["sha256"]:
@@ -46,10 +56,13 @@ def main(argv):
     parser = argparse.ArgumentParser()
     parser.add_argument("--cmu", type=Path, help="Local folder of the three known CMU takes")
     parser.add_argument("--fetch-cmu", action="store_true", help="Download only the pinned CMU originals")
+    parser.add_argument("--extended", action="store_true", help="Include the reviewed additional CMU takes")
     parser.add_argument("--manifest", type=Path, help="Local authorised package, JSON list")
     args = parser.parse_args(argv)
     if sum(bool(x) for x in (args.cmu, args.fetch_cmu, args.manifest)) != 1:
         parser.error("Choose one source")
+    if args.manifest and args.extended:
+        parser.error("--extended applies only to CMU")
     if args.manifest:
         base = args.manifest.resolve().parent
         for entry in json.loads(args.manifest.read_text(encoding="utf-8-sig")):
@@ -61,13 +74,16 @@ def main(argv):
         folder = args.cmu.resolve() if args.cmu else ROOT / "temp/cmu"
         if args.fetch_cmu:
             folder.mkdir(parents=True, exist_ok=True)
-        for kind, (name, *_) in TAKES.items():
+        takes = {kind: row[0] for kind, row in TAKES.items()}
+        if args.extended:
+            takes.update({take: take+".bvh" for take in EXTRA})
+        for kind, name in takes.items():
             entry = cmu(kind)
             path = folder / name
             if args.fetch_cmu and not path.exists():
                 url = entry["source"].replace("github.com", "raw.githubusercontent.com").replace("/blob/", "/")
                 with urllib.request.urlopen(url, timeout=30) as f:
-                    data = f.read(1024**2)
+                    data = f.read(4 * 1024**2)
                 if bank.digest(data) != entry["sha256"]:
                     raise ValueError("Invalid CMU download")
                 with path.open("xb") as f:

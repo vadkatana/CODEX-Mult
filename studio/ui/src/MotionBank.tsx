@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { api, Data, label, useStudio } from './model'
 
 // Orthographic inspection of the actual source joints in leg-length units.
@@ -14,12 +14,18 @@ function Skeleton({ clip }: { clip: Data }) {
   }, [running, n, clip])
   const p = clip.preview[frame]
   const bones = Object.keys(clip.parents)
+  const project = (v: number[], j: number) => [side ? v[j]*.35 - v[j+1]*.94 : v[j], -v[j+2]]
+  const view = useMemo(() => {
+    const points = clip.preview.flatMap((v: number[]) => bones.map((_, i) => project(v, 3*i)))
+    const xs = points.map((v: number[]) => v[0]), ys = points.map((v: number[]) => v[1])
+    const x = Math.min(...xs), y = Math.min(...ys)
+    const w = Math.max(...xs) - x, h = Math.max(...ys) - y
+    return { x: x + w/2, y: y + h/2, scale: Math.min(179 / (w || 1), 116 / (h || 1)) }
+  }, [clip, side])
   const xy = (name: string) => {
     const j = bones.indexOf(name) * 3
-    return {
-      x: 100 + 52 * (side ? p[j] * 0.35 - p[j + 1] * 0.94 : p[j]),
-      y: 68 - 52 * p[j + 2],
-    }
+    const [x, y] = project(p, j)
+    return { x: 100 + view.scale * (x - view.x), y: 68 + view.scale * (y - view.y) }
   }
   return (
     <>

@@ -77,3 +77,7 @@ ID ролей и координаты подставить из своей по�
 ## TF2-011
 
 Сценарий автоматической проверки находится в начале документа. Для повторной проверки без установки и запуска браузера выполните в обзорной копии `powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./review-studio-v2.ps1 -CheckOnly`. Отчёт сохраняется в temp/review-v2.json, журналы в temp/review-v2. В Linux после установки зависимостей, импорта трёх CMU и трёх моделей выполните `python -B setup/review_v2.py --blender /путь/к/blender`. Для тестов нужен PowerShell 7 в PATH.
+
+## TF2-013
+
+Обзорный CMD теперь вызывает `--fetch-cmu --extended`. Для уже установленной копии выполните `& $bl -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/motion_bank.py -- --fetch-cmu --extended`. Для офлайн-режима вместо --fetch-cmu используйте --cmu temp/cmu со всеми 20 файлами. Повторный запуск setup/review_v2.py включает уже 21 проверку. В Studio заново откройте «Движения».

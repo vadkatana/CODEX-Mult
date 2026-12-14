@@ -62,7 +62,7 @@ try {
         & ./setup-studio-v2.ps1 -PythonExe $pyReview
         & $pyReview -B -m engine.production.set_assets --fetch Lantern WaterBottle BoomBox
         if ($LASTEXITCODE) { throw 'Asset download failed' }
-        & $env:TOON_BLENDER -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/motion_bank.py -- --fetch-cmu
+        & $env:TOON_BLENDER -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/motion_bank.py -- --fetch-cmu --extended
         if ($LASTEXITCODE) { throw 'CMU import failed' }
     }
     & $pyReview -B setup/review_v2.py --blender $env:TOON_BLENDER
