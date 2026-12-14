@@ -136,7 +136,9 @@ def with_contacts(config, pack):
     from .interaction import sound_cues
     if config["frames"] != pack["shots"][-1]["last"]:
         raise ValueError("Contact cues and score need the same duration")
-    return dict(config, cues=[*config["cues"], *sound_cues(pack["shots"])])
+    from .drop import cues
+    items = pack.get("direction", {}).get("stage", {}).get("props", {})
+    return dict(config, cues=[*config["cues"], *sound_cues(pack["shots"]), *cues(items, config["frames"])])
 
 
 if __name__ == "__main__":

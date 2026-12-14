@@ -89,7 +89,25 @@ if style.get("stage", {}).get("props"):
     props = style["stage"]["props"]
     if set_assets.validate(props) != pack.get("asset_hashes"):
         raise ValueError("Set asset versions changed, recompile the pack")
-    _, usage = set_assets.place(props, M)
+    placed, usage = set_assets.place(props, M)
+    from math import sqrt
+    from engine.production import drop
+    for name, item in props.items():
+        if "drop" not in item:
+            continue
+        impulses = drop.bake(placed[name], item, total, M)
+        if item["drop"].get("dust"):
+            at = impulses[0]["frame"]
+            x, y = item["point"][:2]
+            floor = item["drop"].get("floor", 0)
+            radius = min(.8, .12 + .06 * sqrt(impulses[0]["impulse"]))
+            for side in (-1, 1):
+                puff = lot.halo((x, y, floor), radius, radius*.45, "978373", .23, True)
+                effects.show(puff, at, at+13, total)
+                for i, size in ((0, .03), (4, 1), (10, .65), (14, .01)):
+                    puff.location = W((x+side*radius*i/12, y, floor+radius*(.07+i/36)))
+                    puff.scale = (size,)*3
+                    insert(puff, at+i, "location", "scale")
     print("SET", usage, flush=True)
 b.context.view_layer.update()
 tree = camera.obstacles(

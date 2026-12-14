@@ -219,6 +219,10 @@ def compile_pack(path, style=None):
     if props:
         from . import set_assets
         assets = set_assets.validate(props)
+        from .drop import solve
+        for item in props.values():
+            if "drop" in item:
+                solve(item, src["duration_seconds"] * FPS)
         for name in assets:
             set_assets.source(name)
     identity = {a: src["project"] + "." + a.capitalize() for a in actors}

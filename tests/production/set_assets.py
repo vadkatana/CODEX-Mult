@@ -7,7 +7,7 @@ from mathutils import Vector
 
 root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root))
-from engine.production import set_assets, rig_report
+from engine.production import set_assets, rig_report, drop
 
 bpy.ops.wm.open_mainfile(filepath=str(root / "assets/characters/character_v2.blend"),
                          load_ui=False, use_scripts=False)
@@ -36,4 +36,11 @@ with tempfile.TemporaryDirectory(dir=root / "temp") as tmp:
     for img in bpy.data.images:
         if img.source == "FILE":
             assert img.packed_file and max(img.size) <= 1024, (img.name, list(img.size))
+    item = dict(items["WaterBottle"], drop={"at":12, "bounce":.32, "floor":.1})
+    obj = bpy.data.objects["Prop.WaterBottle"]
+    impacts = drop.bake(obj, item, 90, 3.35)
+    for hit in impacts:
+        bpy.context.scene.frame_set(hit["frame"])
+        assert abs(obj.location.z/3.35-.1) < .00001
+    print("impact frames", [e["frame"] for e in impacts])
 print("set_assets OK")

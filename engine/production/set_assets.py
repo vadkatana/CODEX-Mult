@@ -47,7 +47,7 @@ def validate(items):
         raise ValueError("Set dressing must be keyed by unique instance names (max 256)")
     for name, row in items.items():
         if (not name.isidentifier() or len(name) > 40 or not isinstance(row, dict)
-                or set(row) - {"asset", "point", "height", "yaw", "tint"} or row.get("asset") not in ASSETS):
+                or set(row) - {"asset", "point", "height", "yaw", "tint", "drop"} or row.get("asset") not in ASSETS):
             raise ValueError("Invalid prop " + name)
         point, tint = row.get("point"), row.get("tint", [1,1,1])
         if (not isinstance(point, list) or not isinstance(tint, list) or len(point) != 3 or len(tint) != 3
