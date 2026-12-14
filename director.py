@@ -105,13 +105,17 @@ def progress(job):
  p=job/'status.json';s=read(p) if p.exists() else {'state':'created'}
  s.update(done=len(list((job/'frames').glob('??????.png'))),total=validate(read(job/'story.json')))
  return s
-def export_mp4(job):
+def export_mp4(job,*,frame_dir=None,caption_filter=None):
  d=load_story(job/'story.json');count=validate(d)
+ frame_dir=frame_dir or job/'frames'
  for f in range(1,count+1):
-  p=job/'frames'/f'{f:06d}.png'
+  p=frame_dir/f'{f:06d}.png'
   if not p.is_file():raise ValueError(f'Нет кадра {f}')
  target=job/'film.mp4';tmp=job/'encoding.mp4'
- child([FF,'-y','-loglevel','error','-xerror','-framerate',d['fps'],'-start_number','1','-i',job/'frames/%06d.png','-i',job/'mix.wav',*(montage.video(read(job/'plan.json')) if d['version']==2 else []),'-c:v','libx264','-preset','fast','-crf','15','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',tmp],job,'encode.log')
+ filters=montage.video(read(job/'plan.json')) if d['version']==2 else []
+ if caption_filter:
+  filters=['-vf',','.join([*filters[1:],caption_filter])]
+ child([FF,'-y','-loglevel','error','-xerror','-framerate',d['fps'],'-start_number','1','-i',frame_dir/'%06d.png','-i',job/'mix.wav',*filters,'-c:v','libx264','-preset','fast','-crf','15','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',tmp],job,'encode.log')
  report=json.loads(subprocess.check_output([PROBE,'-v','error','-count_frames','-show_entries','stream=codec_name,nb_read_frames,width,height,r_frame_rate,duration,sample_rate,channels','-of','json',tmp]))
  v,a=report['streams']
  if int(v['nb_read_frames'])!=count or [v['width'],v['height']]!=d['resolution'] or abs(float(a['duration'])-d['duration'])>.08:raise RuntimeError(report)
