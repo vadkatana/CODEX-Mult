@@ -30,3 +30,16 @@ python -B setup/check_index.py
 ## TF2-003
 
 После TF2-002 установите штатные зависимости Studio и пересоберите интерфейс (`npm run build` из studio/ui после npm ci). Из корня запустите `python -B tests/production/editorial.py`. Откройте копию Story V2 → JSON → Монтаж OTIO. Проверить планы и маркеры. Файл локальный и может содержать имена ролей. Внешний редактор должен поддерживать OTIO.
+
+## TF2-004
+
+В корне настроенной копии выполнить команды ниже. Для работы без сети заменить `--fetch-cmu` на `--cmu temp/cmu` и положить туда оригиналы из docs/animation.md. В Studio открыть «Движения → Локальные клипы». Смена ракурса и пауза показывают исходные суставы. Для проверки в браузере установить STUDIO_BANK=1 и выполнить npm test -- motions.spec.ts из studio/ui с OTIO и Chromium.
+
+```powershell
+$bl = (Get-Content ./tools/runtime.json -Raw | ConvertFrom-Json).blender
+& $bl -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/motion_bank.py -- --fetch-cmu
+if ($LASTEXITCODE) { throw 'Motion import' }
+& $bl -b --factory-startup --disable-autoexec --python-exit-code 1 -P tests/cinema/bank_formats.py -- temp/cmu
+```
+
+В отдельном worktree без runtime.json укажите в $bl установленный Blender 5.2.1. Для своих записей используйте вместо --fetch-cmu параметр `--manifest путь/metadata.json`. Массив записей, file относительно каталога метаданных. Обязательные поля name, category, source, rights (обоснование), license (original для собственных записей или CC0-1.0), commercial (true только после проверки), sha256, fps, reference (нейтральная T-поза), start и end включительно. У циклов walk, brisk, run, sprint указать middle и lead (L или R), у остальных contacts как массив объектов joint и frame. Для Blender укажите action (один слот), для отличающихся имён костей mapping со всеми 19 ключами из parents в catalog/strides.json и значениями из исходной арматуры. Один равномерно масштабированный анимированный риг в файле. Клипы до 30 с. Проверка полей не заменяет проверку договора.

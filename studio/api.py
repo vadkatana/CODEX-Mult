@@ -169,6 +169,19 @@ def archive(pid: str, restore: bool = False):
     return {"ok": True}
 
 
+@app.get("/api/motions")
+def motions():
+    from engine.cinema.motion_bank import inventory
+    return inventory()
+
+
+@app.get("/api/motions/{key}")
+def motion_preview(key: str):
+    from engine.cinema.motion_bank import PARENTS, load
+    record = load(key)
+    return dict(preview=record["preview"], parents=PARENTS, seconds=record["clip"]["seconds"])
+
+
 @app.post("/api/editorial")
 def editorial_plan(data: Draft, otio: bool = False):
     from engine.production import editorial

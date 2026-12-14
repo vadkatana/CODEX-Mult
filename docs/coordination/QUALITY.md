@@ -17,3 +17,7 @@ TF2-001, Linux, Python 3.12, PowerShell 7, FFmpeg 7.1.5. Из корня зап�
 ## TF2-003
 
 Три проверки tests/production/editorial.py. Реальный разбор OTIO через API, J-cut с 21 на 25, глобальные маркеры нескольких сцен и отказ V1. Сборка TypeScript и Vite прошла.
+
+## TF2-004
+
+Blender 5.2.1 через bpy в Linux. tests/cinema/bank_formats.py, capture_formats.py и Playwright motions.spec.ts прошли. На ходьбе максимальная разница компоненты при FBX и GLB 0,000011, Action 0. Повторный импорт дал тот же ID, повреждённая запись отклонена. Draco и MeshOptimizer в облачном bpy отсутствуют. Диагностика суставов не заменяет просмотр деформаций.

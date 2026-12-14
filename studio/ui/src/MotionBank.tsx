@@ -1,0 +1,86 @@
+import { useEffect, useState } from 'react'
+import { api, Data, label } from './model'
+
+// Orthographic inspection of the actual source joints in leg-length units.
+function Skeleton({ clip }: { clip: Data }) {
+  const [frame, seek] = useState(0)
+  const [side, rotate] = useState(true)
+  const [running, play] = useState(true)
+  const n = clip.preview.length
+  useEffect(() => {
+    if (!running) return
+    const id = setInterval(() => seek((i) => (i + 1) % n), (1000 * clip.seconds) / n)
+    return () => clearInterval(id)
+  }, [running, n, clip])
+  const p = clip.preview[frame]
+  const bones = Object.keys(clip.parents)
+  const xy = (name: string) => {
+    const j = bones.indexOf(name) * 3
+    return {
+      x: 100 + 52 * (side ? p[j] * 0.35 - p[j + 1] * 0.94 : p[j]),
+      y: 68 - 52 * p[j + 2],
+    }
+  }
+  return (
+    <>
+      <svg viewBox="0 0 200 138" aria-label="Скелет источника" style={{ width: '100%', height: 130 }}>
+        {bones.map((name) => {
+          const a = xy(clip.parents[name] || name)
+          const b = xy(name)
+          const color = name.endsWith('.L') ? '#ffce47' : name.endsWith('.R') ? '#81bdff' : '#cdd2db'
+          return (
+            <g key={name}>
+              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={color} strokeWidth={2.2} />
+              <circle cx={b.x} cy={b.y} r={name === 'head' ? 6 : 2.5} fill={color} />
+            </g>
+          )
+        })}
+      </svg>
+      <input type="range" min={0} max={n - 1} value={frame} aria-label="Отсчёт движения"
+        style={{ width: '100%' }} onChange={(e) => { play(false); seek(+e.target.value) }} />
+      <div className="row tools">
+        <button className="standard" onClick={() => play(!running)}>{running ? 'Пауза' : 'Пуск'}</button>
+        <button className="standard" onClick={() => rotate(!side)}>{side ? 'Спереди' : 'Сбоку'}</button>
+      </div>
+    </>
+  )
+}
+
+export function MotionBank({ match }: { match: (s: string) => boolean }) {
+  const [bank, list] = useState<Data>({ items: [], errors: [] })
+  const [clip, show] = useState<Data>()
+  const [key, choose] = useState('')
+  const [error, report] = useState('')
+  useEffect(() => {
+    api('motions').then(list).catch((e) => report(e.message))
+  }, [])
+  useEffect(() => {
+    let current = true
+    show(undefined)
+    if (key) api('motions/' + key).then((r) => current && show(r)).catch((e) => current && report(e.message))
+    return () => { current = false }
+  }, [key])
+  const row = bank.items.find((x: Data) => x.key === key)
+  return (
+    <details className="motionBank">
+      <summary>Локальные клипы · {bank.items.length}</summary>
+      {!bank.items.length && <small>Импортируйте записи через scripts/motion_bank.py</small>}
+      {bank.items.length > 0 && (
+        <select value={key} aria-label="Локальный клип" onChange={(e) => choose(e.target.value)}>
+          <option value="">Выбрать клип</option>
+          {bank.items.filter((x: Data) => x.key === key || match(x.metadata.category + ' ' + x.metadata.name))
+            .map((x: Data) => <option key={x.key} value={x.key}>{label(x.metadata.category)} · {x.metadata.name}</option>)}
+        </select>
+      )}
+      {row && (
+        <>
+          <small title={row.metadata.source}>{row.seconds.toFixed(2)} с · {row.metadata.license}</small>
+          {clip && <Skeleton key={key} clip={clip} />}
+          <small>Контакты в исходнике · {row.metadata.fps} FPS</small>
+          <small>{row.metadata.contacts?.map((e: Data) => e.joint + ' ' + e.frame).join(' / ') || 'Нет меток'}</small>
+        </>
+      )}
+      {(error || bank.errors.length > 0) && <div className="warning">{error || bank.errors[0]}</div>}
+    </details>
+  )
+}

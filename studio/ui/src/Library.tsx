@@ -1,3 +1,4 @@
+import { MotionBank } from './MotionBank'
 import { useEffect, useRef, useState } from 'react'
 import {
   Plus,
@@ -402,6 +403,7 @@ export function Library() {
         {panel === 'movement' && (
           <>
             <MotionSwitch />
+            {v2 && <MotionBank match={match} />}
             {intervals[sample] && <Sample kind={sample} />}
             <h4>Действия · {list('actions').length}</h4>
             {list('actions')
