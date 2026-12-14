@@ -8,7 +8,12 @@ if (!$RootPath) {
         if (Test-Path -LiteralPath (Join-Path $candidate 'tools/runtime.json')) { $RootPath = $candidate; break }
         $candidate = Split-Path -Parent $candidate
     }
-    if (!$RootPath) { $RootPath = 'R:\ToonFactory' }
+    if (!$RootPath) {
+        $RootPath = Join-Path ([IO.Path]::GetPathRoot($release)) 'ToonFactory'
+        if (!(Test-Path -LiteralPath (Join-Path $RootPath 'tools/runtime.json') -PathType Leaf)) {
+            throw 'Drag the configured ToonFactory folder on the release drive onto the CMD file.'
+        }
+    }
 }
 $root = (Get-Item -LiteralPath $RootPath).FullName
 $config = Get-Content -LiteralPath (Join-Path $root 'tools/runtime.json') -Raw -Encoding UTF8 | ConvertFrom-Json

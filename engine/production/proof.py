@@ -58,9 +58,9 @@ def assemble(root, destination, windows, ff="ffmpeg", probe="ffprobe"):
     with tempfile.TemporaryDirectory(dir=destination.parent) as temp:
         target = Path(temp) / "preview.mp4"
         filters = f"setpts={pts},ass=filename=subtitles.ass,setpts=N,scale=out_color_matrix=bt709,format=yuv420p"
-        args = [ff, "-v", "error", "-xerror", "-nostdin", "-f", "image2pipe", "-framerate", "30",
+        args = [ff, "-v", "error", "-xerror", "-nostdin", "-f", "image2pipe", "-framerate", str(deliver.FPS),
                 "-c:v", "png", "-i", "pipe:0", "-i", "mix.wav", "-filter_complex", sound,
-                "-map", "0:v", "-map", "[mix]", "-vf", filters, "-fps_mode", "cfr",
+                "-map", "0:v", "-map", "[mix]", "-vf", filters, "-r", str(deliver.FPS), "-fps_mode", "cfr",
                 "-c:v", "libx264", "-threads", "3", "-crf", "15", "-colorspace", "bt709",
                 "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k",
                 "-movflags", "+faststart", target]
