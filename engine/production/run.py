@@ -4,6 +4,7 @@ import argparse, os, time, zipfile, shutil
 from pathlib import Path
 from .pack import ROOT, BASE, api, local, check, valid_id, ingest, discover
 from .review import board, samples, encode, sheet
+from .captions import music_only, overlay
 from studio import store, worker
 
 HERE = Path(__file__).parent
@@ -109,8 +110,32 @@ def archive(job):
     os.replace(job / "scene.pending.zip", job / "scene.zip")
 
 
+def render_shot(job, pack, shot):
+    """Render a bounded native shot to a resumable, isolated ULTRA directory."""
+    from .quality import digest, valid
+    row = next((item for item in pack["shots"] if item["id"] == shot), None)
+    check(row and valid_id.fullmatch(shot) and row["frames"] <= 900, "Unknown or long shot")
+    scene = job / ("take_" + shot + ".blend")
+    if not scene.exists():
+        scene = job / "stage.blend"
+    check(scene.is_file() and (job / "mix.wav").is_file(), "Build the shot first")
+    out = job / ("quality_" + shot + "_" + digest(scene)[:16])
+    ids = list(range(row["first"], row["last"] + 1))
+    api.child(
+        [api.BLENDER, "-b", "-t", "0", "--factory-startup", "--disable-autoexec",
+         "--python-exit-code", 1, "-P", HERE / "quality.py", "--", scene, out, "ultra",
+         f"{ids[0]}-{ids[-1]}", "--cancel", job / "cancel"],
+        job, "quality.log",
+    )
+    check(not (job / "cancel").exists(), "Остановлено")
+    check(all(valid(out / "ultra" / f"{i:06}.png") for i in ids), "Incomplete quality shot")
+    encode(job, out.name + "/ultra", "ultra_" + shot, ids)
+
+
 def execute(job, task, shot=""):
     p = api.read(job / "pack.json")
+    if task == "ultra":
+        return render_shot(job, p, shot)
     if task == "export":
         return archive(job)
     if task in ("standard", "master"):
@@ -142,7 +167,8 @@ def execute(job, task, shot=""):
         api.save(out / "story.json", story)
         api.save(out / "plan.json", api.contract.compile_story(story))
         shutil.copy2(job / "mix.wav", out / "mix.wav")
-        return api.export_mp4(out, frame_dir=folder)
+        captions = overlay(ROOT, p, range(1, p["shots"][-1]["last"] + 1), out / "captions")
+        return api.export_mp4(out, frame_dir=folder, caption_filter=captions)
     if task == "lab":
         missing = [a for a, x in p["identities"].items() if not (job / "lab" / x / "Fold.png").is_file()]
         if missing:
@@ -169,8 +195,9 @@ def execute(job, task, shot=""):
     if task in ("build", "fullhd", "rebuild"):
         check(all(s["staging"] for s in p["shots"]), "Нужна постановочная карта для каждого плана")
         if not (job / "mix.wav").exists():
-            api.validate_project(p["story"])
-            api.audio(job, p["story"])
+            sound = p["story"] if p["direction"].get("voices", True) else music_only(p["story"])
+            api.validate_project(sound)
+            api.audio(job, sound)
         if task == "fullhd":
             if not (job / "master_1080.blend").exists():
                 make(job, "build", "--full-hd")
@@ -251,7 +278,7 @@ def work(job, task, shot=""):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("key")
-    cli.add_argument("task", choices=("import", "standard", "master", "encode_final", *TASKS))
+    cli.add_argument("task", choices=("import", "standard", "ultra", "master", "encode_final", *TASKS))
     cli.add_argument("shot", nargs="?", default="")
     cli.add_argument("--revision", default=None)
     args = cli.parse_args()

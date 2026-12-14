@@ -119,6 +119,7 @@ def load(path):
 
 def validate_staging(src, actors, style):
     # Reject misspelled tracks and references here, before Blender starts.
+    check(type(style.get("voices", True)) is bool, "voices must be boolean")
     rules = style.get("shots", {})
     known = {shot["id"] for shot in src["shots"]}
     check(not set(rules) - known, "Unknown staging shots")
@@ -331,7 +332,13 @@ def ingest(path, *, activate=True):
 
     key = load(path)[0]
     sidecar = local(ROOT / "production/direction", key + ".json")
-    pack = compile_pack(path, api.read(sidecar) if sidecar.exists() else None)
+    style = api.read(sidecar) if sidecar.exists() else {}
+    sound = local(ROOT / "production/soundtracks", key + ".json")
+    if sound.is_file():
+        cfg = api.read(sound)
+        check(isinstance(cfg, dict) and set(cfg) == {"voices"}, "Soundtrack config")
+        style["voices"] = cfg["voices"]
+    pack = compile_pack(path, style)
     designs = {}
     for actor, identity in pack["identities"].items():
         design = local(ROOT / "production/library", identity + "/design.json")

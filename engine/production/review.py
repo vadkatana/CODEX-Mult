@@ -2,7 +2,8 @@
 
 from pathlib import Path
 import os, subprocess, json, wave
-from .pack import api, check, valid_id, FPS
+from .pack import api, check, valid_id, FPS, ROOT
+from .captions import overlay
 
 
 def board(job, pack):
@@ -60,6 +61,7 @@ def encode(job, folder, name, frames):
             src.setpos((f - 1) * n)
             dst.writeframesraw(src.readframes(n))
     path = out / (name + ".pending.mp4")
+    overlay_filter = overlay(ROOT, api.read(job / "pack.json"), frames, out / name)
     api.child(
         [
             api.FF,
@@ -80,6 +82,7 @@ def encode(job, folder, name, frames):
             "0:v",
             "-map",
             "1:a",
+            *(["-vf", overlay_filter] if overlay_filter else []),
             "-c:v",
             "libx264",
             "-threads",
