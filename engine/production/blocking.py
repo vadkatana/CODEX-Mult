@@ -137,6 +137,25 @@ def drive(actors, profiles, keys, cues, sc, row, f, F, walk, continuous):
             if pose == "silence":
                 for d in (-1, 1):
                     reach(d, loc + q @ (V((d * 0.106, -0.749, 5.067)) * a.scale.x), smooth(t * 4))
+        # Optional authored performance channels in local shot frames.
+        layer = rule.get("performance", {}).get(k, {})
+        if layer:
+            def value(channel):
+                return curve(layer.get(channel), f, [0.0])[0]
+            pitch += value("pitch")
+            twist += value("twist")
+            tilt += value("tilt")
+            nod += value("nod")
+            look += value("look")
+            h += value("rise")
+            for d, suffix in [(-1, "R"), (1, "L")]:
+                if "foot." + suffix in layer:
+                    feet[d] += V(track(f, layer["foot." + suffix]))
+                if "arm." + suffix in layer:
+                    v = track(f, layer["arm." + suffix])
+                    arm(d, v[:3], v[3:6], v[6])
+            for name, points in layer.get("face", {}).items():
+                face[name] = track(f, points)[0]
         loc.z += h * M
         args["info"] = loc, q, pivot, feet, (pitch, twist, nod, look, tilt), stride
         inputs[k] = args, face, pose
@@ -170,7 +189,7 @@ def drive(actors, profiles, keys, cues, sc, row, f, F, walk, continuous):
                 )
                 insert(b, F, "rotation_quaternion")
         for name in list(a.keys()):
-            if type(a[name]) == float:
+            if type(a[name]) == float and name != "tf_height":
                 a[name] = float(clamp(face.get(name, 0)))
                 insert(a, F, '["' + name + '"]')
         portrait.pose(keys[k], a, cues.get(k, {}).get(str(F)), F)

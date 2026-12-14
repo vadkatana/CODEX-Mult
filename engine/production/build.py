@@ -24,53 +24,64 @@ d = pack["story"]
 total = rows[-1]["last"]
 style = pack["direction"]
 cues = read(job / "visemes.json") if (job / "visemes.json").exists() else {}
-b.ops.wm.open_mainfile(filepath=str(ROOT / C["characters"]["hero"]["model"]))
-s = b.context.scene
-src = b.data.objects["Hero"]
-cam = s.camera
-sun = next(o for o in s.objects if o.type == "LIGHT")
-actors = {}
-cfg = {}
-keys = {}
-for who in pack["actors"]:
-    actors[who], cfg[who], keys[who] = wardrobe.create(src, who, pack)
-for o in [*src.children, b.data.objects["Contact"], src]:
-    b.data.objects.remove(o, do_unlink=True)
-portrait.paint()
-s.render.engine = "BLENDER_EEVEE"
-s.eevee.taa_render_samples = 8
-s.render.fps = 30
-s.render.fps_base = 1
-s.render.resolution_x, s.render.resolution_y = d["resolution"]
-s.render.resolution_percentage = 100
-s.render.image_settings.file_format = "PNG"
-s.render.image_settings.color_mode = "RGB"
-s.render.image_settings.compression = 12
-s.frame_start = 1
-s.frame_end = total
-s.render.filepath = "//frames/"
-s.render.use_simplify = True
-s.render.simplify_subdivision_render = 2
-cam.data.type = "PERSP"
-cam.data.clip_end = 560
-cam.data.clip_start = 0.07
-cam.data.dof.use_dof = True
-sun.rotation_euler = V((0.66, 0.47, -0.82)).to_track_quat("-Z", "Y").to_euler()
-sun.data.use_shadow = False
-rim = lighting.lamp("Edge", "SUN", (1, 4, 8), (-0.7, -1, -0.1))
-lights = lighting.setup(s, sun, rim)
-lighting.apply(
-    s,
-    lights,
-    {
-        "location": "night_street",
-        "lighting": {"scheme": "night", "key": 1.26, "fill": 1.68, "rim": 1.52, "haze": 0},
-    },
-    1,
-    total,
-)
-power = [o.data.energy for o in lights]
-s.world.node_tree.nodes["Background"].inputs[1].default_value = 0.36
+number = next((int(x[7:]) for x in sys.argv if x.startswith("--reel=")), None)
+if number is not None:
+    import reel
+    s, reel_start, reel_end = reel.open_set(job, ROOT / C["characters"]["hero"]["model"], pack, number)
+    actors, cfg, keys = {}, {}, {}
+    for who in pack["actors"]:
+        actors[who], cfg[who], keys[who] = wardrobe.create(None, who, pack)
+    cam = s.camera
+    lights = [o for o in s.objects if o.type == "LIGHT"]
+    power = [o.data.energy for o in lights]
+else:
+    b.ops.wm.open_mainfile(filepath=str(ROOT / C["characters"]["hero"]["model"]))
+    s = b.context.scene
+    src = b.data.objects["Hero"]
+    cam = s.camera
+    sun = next(o for o in s.objects if o.type == "LIGHT")
+    actors = {}
+    cfg = {}
+    keys = {}
+    for who in pack["actors"]:
+        actors[who], cfg[who], keys[who] = wardrobe.create(src, who, pack)
+    for o in [*src.children, b.data.objects["Contact"], src]:
+        b.data.objects.remove(o, do_unlink=True)
+    portrait.paint()
+    s.render.engine = "BLENDER_EEVEE"
+    s.eevee.taa_render_samples = 8
+    s.render.fps = 30
+    s.render.fps_base = 1
+    s.render.resolution_x, s.render.resolution_y = d["resolution"]
+    s.render.resolution_percentage = 100
+    s.render.image_settings.file_format = "PNG"
+    s.render.image_settings.color_mode = "RGB"
+    s.render.image_settings.compression = 12
+    s.frame_start = 1
+    s.frame_end = total
+    s.render.filepath = "//frames/"
+    s.render.use_simplify = True
+    s.render.simplify_subdivision_render = 2
+    cam.data.type = "PERSP"
+    cam.data.clip_end = 560
+    cam.data.clip_start = 0.07
+    cam.data.dof.use_dof = True
+    sun.rotation_euler = V((0.66, 0.47, -0.82)).to_track_quat("-Z", "Y").to_euler()
+    sun.data.use_shadow = False
+    rim = lighting.lamp("Edge", "SUN", (1, 4, 8), (-0.7, -1, -0.1))
+    lights = lighting.setup(s, sun, rim)
+    lighting.apply(
+        s,
+        lights,
+        {
+            "location": "night_street",
+            "lighting": {"scheme": "night", "key": 1.26, "fill": 1.68, "rim": 1.52, "haze": 0},
+        },
+        1,
+        total,
+    )
+    power = [o.data.energy for o in lights]
+    s.world.node_tree.nodes["Background"].inputs[1].default_value = 0.36
 prev = set(s.objects)
 cars, solid, projector = lot.make(style.get("stage", {}))
 b.context.view_layer.update()
@@ -78,6 +89,10 @@ tree = camera.obstacles(
     [o for o in set(s.objects) - prev if not o.parent and o.name not in ["Breakaway roof", "Breakaway wall"]]
 )
 shadows = effects.contacts(actors)
+if number is not None and style.get("shadow_stage"):
+    shadow_rows = [row for row in rows if row["staging"].get("shadow")]
+    if shadow_rows and s.frame_start <= shadow_rows[-1]["last"] and s.frame_end >= shadow_rows[0]["first"]:
+        reel.shadow_stage(actors, style["shadow_stage"], shadow_rows[0]["first"], shadow_rows[-1]["last"], total)
 event_list = []
 for shot in rows:
     for event in shot["staging"].get("events", []):
@@ -128,7 +143,7 @@ for ix, (row, sc) in enumerate(zip(rows, d["scenes"])):
     start = row["first"]
     n = row["frames"]
     r = row["staging"]
-    if single and single != k:
+    if (single and single != k) or (number is not None and not reel_start <= ix + 1 <= reel_end):
         for name, path in r.get("objects", {}).items():
             carpos[name] = path[-1][1:]
         continuous = r.get("poses", {})
@@ -159,6 +174,14 @@ for ix, (row, sc) in enumerate(zip(rows, d["scenes"])):
             for num, lo, hi in part:
                 if num == ix + 1:
                     frames.update(range(lo, hi + 1))
+    if number is not None:
+        take = reel.source_take(job, r)
+        for seg in r.get("framing", []):
+            frames.update([max(1, seg["at"] - 1), seg["at"]])
+        if not test:
+            frames.update(range(1, n + 1))
+        elif r.get("take"):
+            frames.update(range(1, n + 1, 15))
     for f in sorted(frames):
         F = start + f - 1
         shadow = r.get("shadow", False)
@@ -169,6 +192,13 @@ for ix, (row, sc) in enumerate(zip(rows, d["scenes"])):
                 o.hide_render = marks[person]["foot.L"].z > 1.82 or shadow
                 insert(o, F, "hide_render")
         pos, focus = blocking.aim(cam, row, f, F, marks, notes)
+        if number is not None:
+            if take:
+                pos, focus = reel.replay(cam, actors, marks, r, take, f, F)
+            else:
+                pos, focus = reel.picture(cam, r, marks, f, F) or (pos, focus)
+            for actor, channels in r.get("controls", {}).items():
+                reel.act(actors[actor], channels, f, F)
         for name, car in cars.items():
             path = r.get("objects", {}).get(name)
             x, y, z, rot = blocking.curve(path, f, carpos[name])
@@ -184,7 +214,8 @@ for ix, (row, sc) in enumerate(zip(rows, d["scenes"])):
             for who, pose in r.get("poses", {}).items():
                 if state == "held" and pose in ("lift", "throw"):
                     hand = marks[who]["hand.L"]
-                    grip = hand + W(r.get("grip", [1.88, 0.07, -0.231]))
+                    offset = blocking.curve(r.get("grip_track"), f, r.get("grip", [1.88, 0.07, -0.231]))
+                    grip = hand + W(offset)
                     alpha = smooth((f - 31) / 16) if pose == "lift" else 1 - smooth((f - 44) / 26)
                     car.location = car.location.lerp(grip, alpha)
             car.scale = {
@@ -200,7 +231,12 @@ for ix, (row, sc) in enumerate(zip(rows, d["scenes"])):
                 lamp.data.energy = 0 if shadow else energy
                 insert(lamp.data, F, "energy")
         fade = r.get("fade", 0)
-        s.view_settings.exposure = -9 * smooth(1 - (n - f) / fade) if fade else 0.09
+        base_exposure = r.get("exposure", -0.08) if number is not None else 0.09
+        fade_weight = smooth(1 - (n - f) / fade) if fade else 0
+        if number is not None:
+            s.view_settings.exposure = base_exposure - 15 * fade_weight
+        else:
+            s.view_settings.exposure = -9 * fade_weight if fade else base_exposure
         if f in (1, n) or fade:
             insert(s.view_settings, F, "exposure")
         if (f in (1, n, (n + 1) // 2) or f % 15 == 0) and tree:
@@ -222,6 +258,14 @@ for screen in b.data.screens:
         if area.type == "VIEW_3D":
             area.spaces.active.region_3d.view_perspective = "CAMERA"
 dest = "probe" if test else "take_" + single if single else "stage"
+if number is not None:
+    if not test:
+        dest = f"reel_{number:02}"
+    for collection in (b.data.meshes, b.data.armatures, b.data.materials):
+        for block in collection:
+            if block.library_weak_reference:
+                block.library_weak_reference.filepath = ""
+    b.data.orphans_purge(do_recursive=True)
 if "--full-hd" in sys.argv:
     s.render.resolution_x, s.render.resolution_y = 1920, 1080
     dest = "master_1080"
