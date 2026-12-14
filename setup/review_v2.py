@@ -22,6 +22,7 @@ BLENDER = {
     "tests/cinema/bank_apply": [],
     "tests/cinema/bank_extended": [],
     "tests/cinema/capture_layers": [],
+    "tests/cinema/contact_review": [],
     "tests/cinema/locomotion": [],
     "tests/production/contact_ik": [],
     "tests/production/set_assets": [],
