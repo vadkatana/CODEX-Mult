@@ -104,3 +104,4 @@ desktop.ini
 
 # Local metadata for private package transfer
 /scripts/production_transfer/request.json
+/projects.production/
