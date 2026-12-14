@@ -10,7 +10,7 @@ import wave
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from engine.production import captions, deliver, release
+from engine.production import captions, deliver, release, proof
 
 
 class Tests(unittest.TestCase):
@@ -63,6 +63,11 @@ class Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Mismatched cache"):
             deliver.frame_inventory(self.folder, manifest)
 
+    def test_proof_limits(self):
+        for windows in ([], [(1, 901)], [(10, 15), (15, 20)], [(12, 14), (3, 5)], [(0, 7)]):
+            with self.assertRaises(ValueError):
+                proof.timeline(windows, 1000)
+
     def test_gap(self):
         self.pack['direction']['reels'] = [[1, 1]]
         with self.assertRaises(ValueError):
@@ -97,6 +102,23 @@ class Tests(unittest.TestCase):
         good, missing, invalid = deliver.frame_inventory(folder, manifest)
         self.assertEqual((good, len(missing), invalid), (1, 59, []))
         images = {i: png for i in range(31, 37)}
+        first = cache.parents[1] / 'part_01' / 'ultra'
+        first.mkdir(parents=True)
+        deliver.write(first / "source.json", dict(source=manifest["reels"][0]["sha256"],
+                      size=[1280, 720], fps=30, samples=16))
+        cut = folder / 'review.mp4'
+        with self.assertRaisesRegex(ValueError, "Missing or incomplete"):
+            proof.assemble(folder, cut, [(1, 6), (31, 36)])
+        for k in range(6):
+            shutil.copyfile(png, first / f'{k+1:06}.png')
+            shutil.copyfile(png, cache / f'{k+31:06}.png')
+        self.assertEqual(proof.assemble(folder, cut, [(1, 6), (31, 36)]), 12)
+        raw = subprocess.check_output(["ffmpeg", "-v", "error", "-i", cut,
+                                       "-f", "rawvideo", "-pix_fmt", "gray", "-"])
+        self.assertLess(max(raw[:6*720*1280]), 8)
+        self.assertGreater(max(raw[6*720*1280:]), 110)
+        with self.assertRaises(ValueError):
+            proof.assemble(folder, cut, [(1, 6)])
         movies = []
         for overlay in (False, True):
             dest = folder / f'clip_{overlay}.mp4'
