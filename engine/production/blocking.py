@@ -166,6 +166,15 @@ def drive(actors, profiles, keys, cues, sc, row, f, F, walk, continuous):
                     arm(d, v[:3], v[3:6], v[6])
             for name, points in layer.get("face", {}).items():
                 face[name] = track(f, points)[0]
+        for event in rule.get("contacts", []):
+            from engine.production import interaction
+            sample = interaction.pose(event, k, f)
+            if sample:
+                d, weight, lean, turn, head = sample
+                pitch += lean
+                twist += turn
+                nod += head
+                reach(d, W(event["point"]), weight)
         loc.z += h * M
         args["info"] = loc, q, pivot, feet, (pitch, twist, nod, look, tilt), stride
         inputs[k] = args, face, pose

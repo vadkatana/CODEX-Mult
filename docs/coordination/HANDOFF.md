@@ -47,3 +47,13 @@ if ($LASTEXITCODE) { throw 'Motion import' }
 ## TF2-005
 
 После импорта трёх CMU запустите в PowerShell `& $bl -b --factory-startup --disable-autoexec --python-exit-code 1 -P tests/cinema/bank_apply.py`. В Studio выберите копию Story V2 → Движения → Локальные клипы → Назначить цикл сцене. Клип применяется для соответствующей категории у всех актёров сцены. При переносе копируйте приватный каталог motions вместе с проектом. Переимпорт на другой сборке Blender может дать иной SHA.
+
+## TF2-006
+
+Запустить `python -B tests/production/interaction.py` и `& $bl -b --factory-startup --disable-autoexec --python-exit-code 1 -P tests/production/contact_ik.py`. Для новой пробы на копии добавить в правило плана contacts по примеру ниже. Сначала проверить *.contacts.json на достижимость и смотреть кисти в профиль. Старые пробы не менять.
+
+```json
+{"contacts":[{"hands":{"a":"R","b":"L"},"at":16,"prepare":10,"hold":4,"release":12,"point":[0,-0.19,1.24],"intensity":0.65,"sound":"cloth"}]}
+```
+
+ID ролей и координаты подставить из своей постановки. Для звука выполнить `python -B -m engine.production.arrange score.json temp/contact-mix --contacts pack.json` в новой папке результата. Для чистого теста можно использовать score.json с полями frames (полная длина карты) и пустым cues, если хотя бы один контакт содержит sound. Не добавлять одно событие вручную второй раз.

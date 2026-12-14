@@ -93,6 +93,7 @@ if number is not None and style.get("shadow_stage"):
     shadow_rows = [row for row in rows if row["staging"].get("shadow")]
     if shadow_rows and s.frame_start <= shadow_rows[-1]["last"] and s.frame_end >= shadow_rows[0]["first"]:
         reel.shadow_stage(actors, style["shadow_stage"], shadow_rows[0]["first"], shadow_rows[-1]["last"], total)
+contact_report = []
 event_list = []
 for shot in rows:
     for event in shot["staging"].get("events", []):
@@ -154,6 +155,11 @@ for ix, (row, sc) in enumerate(zip(rows, d["scenes"])):
     s.timeline_markers.new(k + " · " + row["zone"], frame=start)
     walk = acting.tracks(actors, sc, cfg, 30)
     frames = {1, n, (n + 1) // 2}
+    if r.get("contacts"):
+        from engine.production import interaction
+        for contact in r["contacts"]:
+            hit, before, hold, after = interaction.timing(contact)
+            frames.update(range(hit - before, hit + hold + after))
     if r.get("fade"):
         frames.add(n - r["fade"])
     if "insert" in r:
@@ -186,6 +192,9 @@ for ix, (row, sc) in enumerate(zip(rows, d["scenes"])):
         F = start + f - 1
         shadow = r.get("shadow", False)
         marks = blocking.drive(actors, cfg, keys, cues, sc, row, f, F, walk, continuous)
+        if r.get("contacts"):
+            from engine.production import interaction
+            contact_report.extend(interaction.inspect(row, f, marks, M))
         effects.feet(shadows, marks, F)
         for person, group in shadows.items():
             for o in group:
@@ -270,6 +279,11 @@ if "--full-hd" in sys.argv:
     s.render.resolution_x, s.render.resolution_y = 1920, 1080
     dest = "master_1080"
 s.render.pixel_aspect_x = s.render.pixel_aspect_y = 1
+if contact_report:
+    (job / (dest + ".contacts.json")).write_text(json.dumps(contact_report, indent=2), encoding="utf8")
+    for contact in contact_report:
+        if max(contact["gap_mm"], contact["target_mm"]) > 15:
+            raise ValueError("Shared contact missed by more than 15 mm: " + str(contact))
 (job / (dest + ".checks.json")).write_text(json.dumps(checks, indent=2), encoding="utf8")
 b.ops.wm.save_as_mainfile(filepath=str(job / (dest + ".pending.blend")), compress=True)
 os.replace(job / (dest + ".pending.blend"), job / (dest + ".blend"))

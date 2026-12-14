@@ -132,9 +132,20 @@ def arrange(config, folder):
     (folder / "cues.json").write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
 
 
+def with_contacts(config, pack):
+    from .interaction import sound_cues
+    if config["frames"] != pack["shots"][-1]["last"]:
+        raise ValueError("Contact cues and score need the same duration")
+    return dict(config, cues=[*config["cues"], *sound_cues(pack["shots"])])
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("config", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--contacts", type=Path, help="Compiled local Production pack.json")
     args = parser.parse_args()
-    arrange(json.loads(args.config.read_text(encoding="utf-8-sig")), args.output)
+    config = json.loads(args.config.read_text(encoding="utf-8-sig"))
+    if args.contacts:
+        config = with_contacts(config, json.loads(args.contacts.read_text(encoding="utf-8-sig")))
+    arrange(config, args.output)

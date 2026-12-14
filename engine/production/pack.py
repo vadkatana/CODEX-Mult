@@ -135,6 +135,10 @@ def validate_staging(src, actors, style):
         r = rules.get(k, {})
         n = (shot["frame_end_exclusive"] - shot["frame_start"]) * FPS // src["fps"]
 
+        if "contacts" in r:
+            from engine.production import interaction
+            interaction.validate(r, actors, n)
+
         def frame(f):
             return type(f) == int and 1 <= f <= n
 
@@ -243,7 +247,7 @@ def compile_pack(path, style=None):
             lighting={"scheme": "night"},
             cameras=[cam],
         )
-        if rule.get("gait") or "locomotion" in rule:
+        if rule.get("gait") or rule.get("contacts") or "locomotion" in rule:
             scene["locomotion"] = rule.get("locomotion", {})
         lines = sh["dialogue_ru"]
         for j, text in enumerate(lines):
