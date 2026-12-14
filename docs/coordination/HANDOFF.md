@@ -43,3 +43,7 @@ if ($LASTEXITCODE) { throw 'Motion import' }
 ```
 
 В отдельном worktree без runtime.json укажите в $bl установленный Blender 5.2.1. Для своих записей используйте вместо --fetch-cmu параметр `--manifest путь/metadata.json`. Массив записей, file относительно каталога метаданных. Обязательные поля name, category, source, rights (обоснование), license (original для собственных записей или CC0-1.0), commercial (true только после проверки), sha256, fps, reference (нейтральная T-поза), start и end включительно. У циклов walk, brisk, run, sprint указать middle и lead (L или R), у остальных contacts как массив объектов joint и frame. Для Blender укажите action (один слот), для отличающихся имён костей mapping со всеми 19 ключами из parents в catalog/strides.json и значениями из исходной арматуры. Один равномерно масштабированный анимированный риг в файле. Клипы до 30 с. Проверка полей не заменяет проверку договора.
+
+## TF2-005
+
+После импорта трёх CMU запустите в PowerShell `& $bl -b --factory-startup --disable-autoexec --python-exit-code 1 -P tests/cinema/bank_apply.py`. В Studio выберите копию Story V2 → Движения → Локальные клипы → Назначить цикл сцене. Клип применяется для соответствующей категории у всех актёров сцены. При переносе копируйте приватный каталог motions вместе с проектом. Переимпорт на другой сборке Blender может дать иной SHA.

@@ -243,8 +243,8 @@ def compile_pack(path, style=None):
             lighting={"scheme": "night"},
             cameras=[cam],
         )
-        if rule.get("gait"):
-            scene["locomotion"] = {}
+        if rule.get("gait") or "locomotion" in rule:
+            scene["locomotion"] = rule.get("locomotion", {})
         lines = sh["dialogue_ru"]
         for j, text in enumerate(lines):
             name, sep, words = text.partition(":")

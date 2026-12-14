@@ -21,9 +21,9 @@ def mix(a, b, t):
     return a + (b - a) * t
 
 
-def capture(kind, phase):
+def capture(kind, phase, clips=None):
     """Sample relative rotations on the short arc and compose in target order."""
-    rows = DATA["walk" if kind == "brisk" else kind]["knots"]
+    rows = (clips[kind] if clips and kind in clips else DATA["walk" if kind == "brisk" else kind])["knots"]
     x = phase % 2 * len(rows) / 2
     i = int(x)
     a, b = rows[i % len(rows)], rows[(i + 1) % len(rows)]
@@ -78,12 +78,19 @@ class Strides:
         self.frames = [self.first] + [e["end"] for e in actions]
         self.points = [start] + [V((*e["to"], 0)) for e in actions]
         self.kinds = [e["do"] for e in actions]
+        # Per chain, never mutate DATA across actors, jobs or episodes.
+        self.clips = {k: DATA["walk" if k == "brisk" else k] for k in GAITS}
+        if options.get("clips"):
+            from engine.cinema.motion_bank import load
+            for gait, key in options["clips"].items():
+                if gait in self.kinds:
+                    self.clips[gait] = load(key, gait)["clip"]
         self.phase = [0.]
         self.rates = []
         velocities = []
         scale, leg, _ = size
         for i, kind in enumerate(self.kinds):
-            clip = DATA["walk" if kind == "brisk" else kind]
+            clip = self.clips[kind]
             dt = self.frames[i+1] - self.frames[i]
             v = (self.points[i+1] - self.points[i]) / dt
             velocities.append(v)
@@ -225,9 +232,9 @@ class Strides:
             else:
                 step = self.goal-2+(2-remaining)/(1+self.delay)
         a, b, w = self.gait(f)
-        root, fk = capture(a, step)
+        root, fk = capture(a, step, self.clips)
         if w:
-            other, pose = capture(b, step)
+            other, pose = capture(b, step, self.clips)
             root = root.lerp(other, w)
             fk = {k: v.slerp(pose[k], w) for k, v in fk.items()}
         run = mix(float(a in GAITS[2:]), float(b in GAITS[2:]), w)

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, Data, label } from './model'
+import { api, Data, label, useStudio } from './model'
 
 // Orthographic inspection of the actual source joints in leg-length units.
 function Skeleton({ clip }: { clip: Data }) {
@@ -47,6 +47,7 @@ function Skeleton({ clip }: { clip: Data }) {
 }
 
 export function MotionBank({ match }: { match: (s: string) => boolean }) {
+  const { scene, edit } = useStudio()
   const [bank, list] = useState<Data>({ items: [], errors: [] })
   const [clip, show] = useState<Data>()
   const [key, choose] = useState('')
@@ -76,6 +77,21 @@ export function MotionBank({ match }: { match: (s: string) => boolean }) {
         <>
           <small title={row.metadata.source}>{row.seconds.toFixed(2)} с · {row.metadata.license}</small>
           {clip && <Skeleton key={key} clip={clip} />}
+          {['walk', 'run', 'brisk', 'sprint'].includes(row.metadata.category) ? (
+            <button className="standard" onClick={() => edit((_, s) => {
+              const kind = row.metadata.category
+              s.locomotion ??= {}
+              const options = s.locomotion
+              options.clips ??= {}
+              if (options.clips[kind] === key) {
+                delete options.clips[kind]
+                if (!Object.keys(options.clips).length) delete options.clips
+              } else options.clips[kind] = key
+            })}>
+              {scene.locomotion?.clips?.[row.metadata.category] === key
+                ? 'Вернуть стандартный цикл' : 'Назначить цикл сцене'}
+            </button>
+          ) : <small>Разовое действие · только просмотр в Studio</small>}
           <small>Контакты в исходнике · {row.metadata.fps} FPS</small>
           <small>{row.metadata.contacts?.map((e: Data) => e.joint + ' ' + e.frame).join(' / ') || 'Нет меток'}</small>
         </>

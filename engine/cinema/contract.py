@@ -54,7 +54,11 @@ def validate(d):
    if p[0] in C['props']:p[0]='bench'
   if sc['location']=='animation_lab':sc['location']='empty'
   motion=sc.pop('locomotion',{})
-  fields(motion,w,'start brake change turn through')
+  fields(motion,w,'start brake change turn through clips')
+  if 'clips' in motion:
+   from .motion_bank import load, GAITS
+   fields(motion['clips'],w,' '.join(GAITS))
+   for gait,key in motion['clips'].items():load(key,gait)
   for key in ('start','brake','change','turn'):
    if key in motion:num(motion[key],w,1,120,True)
   check(type(motion.get('through',False)) is bool,w,'through нужен boolean')
