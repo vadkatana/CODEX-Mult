@@ -44,6 +44,10 @@ export function MotionSwitch() {
       aria-checked={!!scene.locomotion}
       className="motionSwitch"
       onClick={() => {
+        if (scene.locomotion && scene.actions?.some((e) => e.capture)) {
+          notify('Сначала снимите назначения клипов MoCap в инспекторе.')
+          return
+        }
         if (scene.locomotion && scene.actions?.some((e) => ['brisk', 'sprint'].includes(e.do))) {
           notify('Для Brisk и Sprint нужен Motion Capture. Выберите шаг или бег.')
           return

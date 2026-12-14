@@ -358,7 +358,7 @@ export function isAuto(s: Story, sc: Scene) {
   return s.version === 2 && (sc.auto ?? s.auto ?? !sc.cameras?.length)
 }
 export function resetAction(e: Data, kind: string, sc: Scene, fps: number) {
-  for (const p of ['to', 'angle', 'point', 'target']) delete e[p]
+  for (const p of ['to', 'angle', 'point', 'target', 'capture']) delete e[p]
   e.do = kind
   if (moving.includes(kind)) {
     const [x, y] = startXY(sc, e)

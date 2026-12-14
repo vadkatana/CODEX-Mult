@@ -93,6 +93,7 @@ def animate(actor,a,sc,f,profile,cues,offset,fps,track=None):
    elif 'wrists' in args:
     for side in ([d] if e['do'] in ('talk','point') else [-1,1]):
      args['arms'][side]=[v.lerp(g,strength) for v,g in zip(args['arms'][side],gestures[side])]
+  track.overlay(f,args,amount)
  return args,face,target,breath,beat
 def tracks(cast,sc,profiles,fps):
  if 'locomotion' not in sc and not any(e['do'] in ('sprint','brisk') for e in sc.get('actions',[])):return {}

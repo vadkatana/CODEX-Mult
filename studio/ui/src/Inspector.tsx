@@ -34,6 +34,7 @@ import {
   startXY,
   framingMessage,
 } from './model'
+import { ActionCapture } from './MotionBank'
 import { MotionSwitch, Avatar } from './Library'
 
 type Props = { children: ReactNode; name: string; closed?: boolean }
@@ -782,6 +783,12 @@ function ClipEditor({ item: v, group: g, index: i }: { item: Data; group: Group;
                 roles.filter((k) => k !== v.actor),
               )}
             <MotionSwitch />
+            {v2 && <ActionCapture item={v} assign={(key) => mutate((e, s) => {
+              if (key) {
+                s.locomotion ??= {}
+                e.capture = key
+              } else delete e.capture
+            })} />}
           </>
         )}
         {['actions', 'emotions'].includes(g) && (

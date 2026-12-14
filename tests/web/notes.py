@@ -14,6 +14,20 @@ class Notes(unittest.TestCase):
         self.raw = adapter.demo("tram_41")
         self.sc = self.raw["scenes"][0]
 
+    def test_motion_cost_and_lock(self):
+        from engine.cinema.matching import choose
+        bank = {"walk":{"fast":(2.,[0.]),"slow":(1.,[2.])},
+                "run":{"A":(3.,[0.]),"B":(3.,[2.])}, "sprint":{}}
+        chain = [({"do":"walk"},2.),({"do":"run"},3.)]
+        self.assertEqual(choose(chain,bank),["fast","A"])
+        chain[0][0]["capture"] = "slow"
+        self.assertEqual(choose(chain,bank),["slow","B"])
+        chain[0][0]["capture"] = "unknown"
+        with self.assertRaises(ValueError):
+            choose(chain,bank)
+        with self.assertRaises(ValueError):
+            choose([({"do":"sprint"},3.)],bank)
+
     def test_api(self):
         c = TestClient(app, base_url="http://127.0.0.1", headers={"X-Toon-Studio":"1"})
         data = dict(story=self.raw, actor="max", scene=1, frame=3)

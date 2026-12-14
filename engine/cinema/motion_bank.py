@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[2]
 BANK = ROOT / "projects/.production/motions"
 PARENTS = json.loads((ROOT / "catalog/strides.json").read_text(encoding="utf-8"))["parents"]
 GAITS = ("walk", "brisk", "run", "sprint")
+UPPER = ("gesture", "emotion", "daily", "talk", "point")
+OVERLAYS = ("idle", "fear", "talk", "surprise", "anger", "point")
 CATEGORIES = GAITS + ("idle", "accelerate", "brake", "turn", "jump", "land", "fall",
                       "stance", "strike", "dodge", "block", "react", "gesture", "emotion",
                       "interact", "daily", "rise", "sit", "stand", "talk", "point", "reach")
@@ -58,6 +60,8 @@ def check(record):
             or (m["category"] in GAITS and clip["stride"] < .01)):
         raise ValueError("Некорректное перемещение корня")
     rows = clip["knots"]
+    if m["category"] in GAITS and (len(rows) < 4 or len(rows) % 2):
+        raise ValueError("Слишком короткий цикл")
     if not 2 <= len(rows) <= 901 or len(rows) != len(record["preview"]):
         raise ValueError("Неверная длина записи")
     for row, points in zip(rows, record["preview"]):
@@ -119,4 +123,5 @@ def inventory():
                               seconds=r["clip"]["seconds"], stride=r["clip"]["stride"]))
         except ValueError as exc:
             errors.append(str(exc))
-    return dict(items=items, errors=errors, categories=CATEGORIES)
+    return dict(items=items, errors=errors, categories=CATEGORIES,
+                gaits=GAITS, upper=UPPER, overlays=OVERLAYS)

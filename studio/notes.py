@@ -36,7 +36,20 @@ def propose(raw, scene, actor, frame, text):
         changes.append(f"{actor} · {kind} · {at}–{end} · плавность 4 к")
 
     tempo = re.fullmatch(r"(?:сделай (?:движения |движение |шаг |бег )?)?(быстрее|медленнее)(?: на (\d{1,2})%)?", note)
-    if tempo:
+    if note in ("подбери движения", "подбери циклы"):
+        from engine.cinema.matching import suggest
+        role = draft["characters"][actor]
+        profile = {**adapter.engine.C["characters"][role["preset"]], **role}
+        decisions = suggest(sc, actor, profile, draft.get("fps",30))
+        sc.setdefault("locomotion", {})
+        for d in decisions:
+            action = actions[d["index"]]
+            action["capture"] = d["key"]
+            ratio = d["speed"]/d["nominal"]
+            warning = " · проверьте темп и длину шага" if not .72 <= ratio <= 1.35 else ""
+            changes.append(f'{actor} · {action["at"]}–{action["end"]} к · {d["name"]} · '
+                           f'скорость пути к записи {ratio:.2f}×{warning}')
+    elif tempo:
         move = choose(TRAVEL)
         pct = int(tempo[2] or 20)
         if not 1 <= pct <= 50:

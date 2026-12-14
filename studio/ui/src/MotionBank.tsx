@@ -83,7 +83,7 @@ export function MotionBank({ match }: { match: (s: string) => boolean }) {
         <>
           <small title={row.metadata.source}>{row.seconds.toFixed(2)} с · {row.metadata.license}</small>
           {clip && <Skeleton key={key} clip={clip} />}
-          {['walk', 'run', 'brisk', 'sprint'].includes(row.metadata.category) ? (
+          {bank.gaits.includes(row.metadata.category) ? (
             <button className="standard" onClick={() => edit((_, s) => {
               const kind = row.metadata.category
               s.locomotion ??= {}
@@ -97,12 +97,40 @@ export function MotionBank({ match }: { match: (s: string) => boolean }) {
               {scene.locomotion?.clips?.[row.metadata.category] === key
                 ? 'Вернуть стандартный цикл' : 'Назначить цикл сцене'}
             </button>
-          ) : <small>Разовое действие · только просмотр в Studio</small>}
+          ) : <small>{bank.upper.includes(row.metadata.category)
+            ? 'Назначьте в инспекторе поверх Idle, речи или реакции'
+            : 'Разовое действие · только просмотр в Studio'}</small>}
           <small>Контакты в исходнике · {row.metadata.fps} FPS</small>
           <small>{row.metadata.contacts?.map((e: Data) => e.joint + ' ' + e.frame).join(' / ') || 'Нет меток'}</small>
         </>
       )}
       {(error || bank.errors.length > 0) && <div className="warning">{error || bank.errors[0]}</div>}
     </details>
+  )
+}
+
+export function ActionCapture({ item, assign }: { item: Data; assign: (key: string) => void }) {
+  const [bank, list] = useState<Data>()
+  const [error, report] = useState('')
+  useEffect(() => {
+    api('motions').then(list).catch((e) => report(e.message))
+  }, [])
+  if (error) return <div className="warning">{error}</div>
+  if (!bank) return null
+  const gait = bank.gaits.includes(item.do)
+  const choices = bank.items.filter(({ metadata: m }: Data) =>
+    gait ? m.category === item.do : bank.overlays.includes(item.do) && bank.upper.includes(m.category))
+  if (!choices.length && !item.capture) return null
+  return (
+    <label className="field">
+      <span>Клип MoCap</span>
+      <select aria-label="Клип MoCap" value={item.capture || ''} onChange={(e) => assign(e.target.value)}>
+        <option value="">{gait ? 'Цикл сцены' : 'Без наложения'}</option>
+        {item.capture && !choices.some((x: Data) => x.key === item.capture) &&
+          <option value={item.capture} disabled>Клип недоступен</option>}
+        {choices.map((x: Data) =>
+          <option key={x.key} value={x.key}>{x.metadata.name} · {x.seconds.toFixed(2)} с</option>)}
+      </select>
+    </label>
   )
 }
