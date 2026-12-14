@@ -148,7 +148,17 @@ def drive(actors, profiles, keys, cues, sc, row, f, F, walk, continuous):
             nod += value("nod")
             look += value("look")
             h += value("rise")
+            # Rotate around the pelvis during airborne arcs, keeping the root path continuous.
+            if "tumble" in layer:
+                x_angle, y_angle, z_angle = track(f, layer["tumble"])
+                rot = q @ rz(z_angle) @ ry(y_angle) @ rx(x_angle)
+                hip = a.data.bones["hips"].head_local * a.scale.x
+                loc += (q @ hip) - (rot @ hip)
+                q = rot
             for d, suffix in [(-1, "R"), (1, "L")]:
+                if "hand." + suffix in layer:
+                    target = track(f, layer["hand." + suffix])
+                    reach(d, W(target[:3]), clamp(target[3]))
                 if "foot." + suffix in layer:
                     feet[d] += V(track(f, layer["foot." + suffix]))
                 if "arm." + suffix in layer:
