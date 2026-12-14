@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from . import adapter, store, worker
+from .production import router as production_router
 
 
 class Draft(BaseModel):
@@ -320,6 +321,8 @@ def cover(key: str, frame: int):
                 return {"cover": url}
         raise ValueError("Сначала отрендерите этот кадр")
 
+
+app.include_router(production_router)
 
 DIST = Path(__file__).parent / "ui/dist"
 if DIST.is_dir():

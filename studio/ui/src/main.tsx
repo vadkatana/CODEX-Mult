@@ -53,6 +53,7 @@ import {
   naturalError,
   isAuto,
 } from './model'
+import { Production } from './Production'
 import { Library } from './Library'
 import { Monitor } from './Monitor'
 import { Inspector } from './Inspector'
@@ -511,6 +512,14 @@ function Studio({ initial, catalog }: { initial: Project; catalog: Catalog }) {
             {dirty ? <Save /> : <Tick />}
             {dirty ? 'Сохранить' : 'Сохранено'}
           </button>
+          <button
+            onClick={() => {
+              setPlaying(false)
+              setModal('production')
+            }}
+          >
+            <Film />Production
+          </button>
           <button className="primary renderButton" onClick={() => setModal('render')}>
             {active ? <LoaderCircle className="spin" /> : <Clapperboard />}Рендер{' '}
             {active && active.total > 0 ? (active.done ?? 0) + '/' + active.total : <ChevronDown />}
@@ -566,7 +575,7 @@ function Studio({ initial, catalog }: { initial: Project; catalog: Catalog }) {
             <Settings2 />
           </button>
         </footer>
-        {modal && <Dialogs key={modal} />}
+        {modal === 'production' ? <Production onClose={() => setModal(null)} /> : modal && <Dialogs key={modal} />}
         {message && (
           <div role="status" className="toast">
             {message}

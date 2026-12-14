@@ -96,3 +96,8 @@ desktop.ini
 /studio/ui/playwright-report/
 /assets/audio/studio/
 /.ruff_cache/
+
+# Local author inputs and derived work never belong to the public repository.
+/production/
+/*_EP*_SC*/
+/*.production.zip
