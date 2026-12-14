@@ -101,3 +101,6 @@ desktop.ini
 /production/
 /*_EP*_SC*/
 /*.production.zip
+
+# Local metadata for private package transfer
+/scripts/production_transfer/request.json
