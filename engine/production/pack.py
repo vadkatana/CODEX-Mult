@@ -135,6 +135,10 @@ def validate_staging(src, actors, style):
         r = rules.get(k, {})
         n = (shot["frame_end_exclusive"] - shot["frame_start"]) * FPS // src["fps"]
 
+        if "axis" in r:
+            pair = r["axis"]
+            check(isinstance(pair, list) and len(pair) == 2 and pair[0] != pair[1]
+                  and all(a in actors for a in pair), k + " axis")
         if "contacts" in r:
             from engine.production import interaction
             interaction.validate(r, actors, n)

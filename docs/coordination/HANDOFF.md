@@ -61,3 +61,7 @@ ID ролей и координаты подставить из своей по�
 ## TF2-007
 
 Выполните `python -B -m engine.production.set_assets --find фонарь`, затем `python -B -m engine.production.set_assets --fetch Lantern WaterBottle BoomBox` и `& $bl -b --factory-startup --disable-autoexec --python-exit-code 1 -P tests/production/set_assets.py`. Для чтения копии персонажа выполните `& $bl -b --disable-autoexec $model -P engine/production/rig_report.py` с путём в $model. Не публикуйте отчёт с данными модели.
+
+## TF2-008
+
+В Studio соберите раскадровку, затем выберите «Аниматик». Пробел запускает проигрывание по длительности планов без звука. Пропущенный кадр нужно собрать через доску. Проверьте tests/production/continuity.py и при сборке Production откройте *.axis.json. Если ролей больше двух, задайте axis массивом двух ID для каждого соседнего плана.

@@ -101,6 +101,7 @@ if number is not None and style.get("shadow_stage"):
     if shadow_rows and s.frame_start <= shadow_rows[-1]["last"] and s.frame_end >= shadow_rows[0]["first"]:
         reel.shadow_stage(actors, style["shadow_stage"], shadow_rows[0]["first"], shadow_rows[-1]["last"], total)
 contact_report = []
+axis_samples = []
 event_list = []
 for shot in rows:
     for event in shot["staging"].get("events", []):
@@ -149,6 +150,7 @@ carpos = {k: list(o.location / M) + [0] for k, o in cars.items()}
 for ix, (row, sc) in enumerate(zip(rows, d["scenes"])):
     k = row["id"]
     start = row["first"]
+    pair = sorted(row["staging"].get("axis", list(actors) if len(actors)==2 else []))
     n = row["frames"]
     r = row["staging"]
     if (single and single != k) or (number is not None and not reel_start <= ix + 1 <= reel_end):
@@ -215,6 +217,9 @@ for ix, (row, sc) in enumerate(zip(rows, d["scenes"])):
                 pos, focus = reel.picture(cam, r, marks, f, F) or (pos, focus)
             for actor, channels in r.get("controls", {}).items():
                 reel.act(actors[actor], channels, f, F)
+        if pair and f in (1, n):
+            from engine.production import continuity
+            axis_samples.append(continuity.sample(pair, marks, pos, F, k))
         for name, car in cars.items():
             path = r.get("objects", {}).get(name)
             x, y, z, rot = blocking.curve(path, f, carpos[name])
@@ -286,6 +291,9 @@ if "--full-hd" in sys.argv:
     s.render.resolution_x, s.render.resolution_y = 1920, 1080
     dest = "master_1080"
 s.render.pixel_aspect_x = s.render.pixel_aspect_y = 1
+if axis_samples:
+    (job / (dest + ".axis.json")).write_text(json.dumps(dict(samples=axis_samples,
+        warnings=continuity.audit(axis_samples)), indent=2), encoding="utf8")
 if contact_report:
     (job / (dest + ".contacts.json")).write_text(json.dumps(contact_report, indent=2), encoding="utf8")
     for contact in contact_report:

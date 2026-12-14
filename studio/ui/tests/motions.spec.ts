@@ -4,6 +4,13 @@ import { readFileSync } from 'node:fs'
 test('Inspect an imported motion and export a real editorial timeline', async ({ page }) => {
   test.skip(process.env.STUDIO_BANK !== '1', 'Requires local CMU import and OTIO')
   await page.goto('/')
+  await page.getByTitle('Аниматик', { exact: true }).click()
+  await page.getByTitle('В начало').click()
+  await expect(page.getByAltText('Аниматик · план 1')).toBeVisible()
+  await page.getByTitle('В конец').click()
+  await expect(page.getByAltText('Аниматик · план 7')).toBeVisible()
+  await page.getByTitle('В начало').click()
+  await page.getByTitle('Фильм', { exact: true }).click()
   await page.getByRole('button', { name: 'Движения', exact: true }).click()
   await page.locator('.motionBank summary').click()
   await page.getByLabel('Локальный клип').selectOption({ index: 1 })
