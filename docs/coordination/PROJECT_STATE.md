@@ -11,3 +11,5 @@
 [План](ROADMAP.md) · [Распределение](TASKS.md) · [Передача](HANDOFF.md) · [Архитектура](ARCHITECTURE.md) · [Исследование](RESEARCH.md)
 
 * TF2-002. Выбран локальный стек Blender и Python с опциональным OpenTimelineIO 0.18.1. [Draft PR 4](https://github.com/vadkatana/CODEX-Mult/pull/4).
+
+* TF2-003. Добавлена монтажная карта Studio с маркерами действий, эмоций, речи, звука, эффектов и транспорта. Доступен экспорт OTIO без медиа.

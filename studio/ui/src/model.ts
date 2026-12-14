@@ -129,10 +129,13 @@ export async function api<T = any>(url: string, method = 'GET', data?: any): Pro
   return out
 }
 export function download(story: Story) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(story, null, 2)], { type: 'application/json' }))
+  saveText(story.id + '.json', JSON.stringify(story, null, 2))
+}
+export function saveText(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
   const a = document.createElement('a')
   a.href = url
-  a.download = story.id + '.json'
+  a.download = name
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 2000)
 }

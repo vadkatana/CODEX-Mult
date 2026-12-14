@@ -169,6 +169,19 @@ def archive(pid: str, restore: bool = False):
     return {"ok": True}
 
 
+@app.post("/api/editorial")
+def editorial_plan(data: Draft, otio: bool = False):
+    from engine.production import editorial
+    story, _ = adapter.validate(data.story)
+    plan = editorial.timeline(story, adapter.shots(story))
+    if not otio:
+        return plan
+    try:
+        return {"content": editorial.export(plan)}
+    except (RuntimeError, ImportError) as exc:
+        raise HTTPException(503, str(exc)) from exc
+
+
 @app.post("/api/validate")
 def validate(data: Draft):
     try:

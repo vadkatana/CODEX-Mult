@@ -26,6 +26,7 @@ import {
 import {
   api,
   download,
+  saveText,
   Project,
   Job,
   useStudio,
@@ -311,6 +312,24 @@ function JsonEditor() {
           <Download />
           Экспорт JSON
         </button>
+        {story.version === 2 && (
+          <button
+            className="standard"
+            title="Планы и маркеры без медиа · OpenTimelineIO"
+            onClick={async () => {
+              try {
+                const draft = JSON.parse(text)
+                const result = await api('editorial?otio=true', 'POST', { story: draft })
+                saveText(draft.id + '.otio', result.content)
+                report('')
+              } catch (e: any) {
+                report(e.message)
+              }
+            }}
+          >
+            <Download /> Монтаж OTIO
+          </button>
+        )}
         <div className="spacer" />
         <button className="standard" onClick={() => check(false)}>
           <Check />

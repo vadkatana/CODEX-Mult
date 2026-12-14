@@ -13,3 +13,7 @@ TF2-001, Linux, Python 3.12, PowerShell 7, FFmpeg 7.1.5. Из корня зап�
 ## TF2-002
 
 Два запуска setup-studio-v2.ps1 в PowerShell 7 Linux. Проверено восстановление кириллицы и 301 кадра при 30 FPS из OTIO, отсутствие пакета и сохранность пути импорта.
+
+## TF2-003
+
+Три проверки tests/production/editorial.py. Реальный разбор OTIO через API, J-cut с 21 на 25, глобальные маркеры нескольких сцен и отказ V1. Сборка TypeScript и Vite прошла.
