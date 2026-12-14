@@ -135,6 +135,14 @@ def validate_staging(src, actors, style):
         r = rules.get(k, {})
         n = (shot["frame_end_exclusive"] - shot["frame_start"]) * FPS // src["fps"]
 
+        if "axis" in r:
+            pair = r["axis"]
+            check(isinstance(pair, list) and len(pair) == 2 and pair[0] != pair[1]
+                  and all(a in actors for a in pair), k + " axis")
+        if "contacts" in r:
+            from engine.production import interaction
+            interaction.validate(r, actors, n)
+
         def frame(f):
             return type(f) == int and 1 <= f <= n
 
@@ -206,6 +214,17 @@ def compile_pack(path, style=None):
     roles = style.get("roles", {})
     rules = style.get("shots", {})
     validate_staging(src, actors, style)
+    props = style.get("stage", {}).get("props", {})
+    assets = {}
+    if props:
+        from . import set_assets
+        assets = set_assets.validate(props)
+        from .drop import solve
+        for item in props.values():
+            if "drop" in item:
+                solve(item, src["duration_seconds"] * FPS)
+        for name in assets:
+            set_assets.source(name)
     identity = {a: src["project"] + "." + a.capitalize() for a in actors}
     people = {
         a: {
@@ -243,8 +262,8 @@ def compile_pack(path, style=None):
             lighting={"scheme": "night"},
             cameras=[cam],
         )
-        if rule.get("gait"):
-            scene["locomotion"] = {}
+        if rule.get("gait") or rule.get("contacts") or "locomotion" in rule:
+            scene["locomotion"] = rule.get("locomotion", {})
         lines = sh["dialogue_ru"]
         for j, text in enumerate(lines):
             name, sep, words = text.partition(":")
@@ -324,6 +343,7 @@ def compile_pack(path, style=None):
         images=files,
         source=src,
         direction=style,
+        **({"asset_hashes": assets} if assets else {}),
     )
 
 

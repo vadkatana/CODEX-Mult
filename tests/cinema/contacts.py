@@ -13,12 +13,8 @@ import bpy
 import numpy as np
 
 
-def mesh(obj, deps):
-    obj = obj.evaluated_get(deps)
-    points = np.empty(3*len(obj.data.vertices), dtype=np.float32)
-    obj.data.vertices.foreach_get("co", points)
-    transform = np.array(obj.matrix_world)
-    return points.reshape(-1, 3) @ transform[:3, :3].T + transform[:3, 3]
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+from engine.cinema.contact_review import mesh, increment
 
 
 def measure(rig, samples, first, last):
@@ -67,8 +63,7 @@ def measure(rig, samples, first, last):
             drift = 0.
             if side in prev:
                 old, drift = prev[side]
-                j = np.argmin(old[:,2]+p[:,2])
-                drift += float(np.linalg.norm(p[j,:2]-old[j,:2]))
+                drift += increment(old,p)
                 row["drift"] = max(row["drift"],drift)
                 row["pairs"] += 1
             prev[side] = p, drift

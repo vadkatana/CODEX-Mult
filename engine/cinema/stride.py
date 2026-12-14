@@ -21,10 +21,13 @@ def mix(a, b, t):
     return a + (b - a) * t
 
 
-def capture(kind, phase):
+def capture(kind, phase, clips=None):
     """Sample relative rotations on the short arc and compose in target order."""
-    rows = DATA["walk" if kind == "brisk" else kind]["knots"]
-    x = phase % 2 * len(rows) / 2
+    rows = (clips[kind] if clips and kind in clips else DATA["walk" if kind == "brisk" else kind])["knots"]
+    return sample(rows, phase % 2 * len(rows) / 2)
+
+
+def sample(rows, x):
     i = int(x)
     a, b = rows[i % len(rows)], rows[(i + 1) % len(rows)]
     pose = {}
@@ -78,12 +81,27 @@ class Strides:
         self.frames = [self.first] + [e["end"] for e in actions]
         self.points = [start] + [V((*e["to"], 0)) for e in actions]
         self.kinds = [e["do"] for e in actions]
+        # Per chain, never mutate DATA across actors, jobs or episodes.
+        self.clips = {k: DATA["walk" if k == "brisk" else k] for k in GAITS}
+        if options.get("clips"):
+            from engine.cinema.motion_bank import load
+            for gait, key in options["clips"].items():
+                if gait in self.kinds:
+                    self.clips[gait] = load(key, gait)["clip"]
+        self.takes = []
+        for action in actions:
+            kind = action["do"]
+            if "capture" in action:
+                from engine.cinema.motion_bank import load
+                self.takes.append(load(action["capture"], kind)["clip"])
+            else:
+                self.takes.append(self.clips[kind])
         self.phase = [0.]
         self.rates = []
         velocities = []
         scale, leg, _ = size
         for i, kind in enumerate(self.kinds):
-            clip = DATA["walk" if kind == "brisk" else kind]
+            clip = self.takes[i]
             dt = self.frames[i+1] - self.frames[i]
             v = (self.points[i+1] - self.points[i]) / dt
             velocities.append(v)
@@ -139,14 +157,18 @@ class Strides:
         i = min(len(self.kinds)-1, max(0, bisect_right(self.phase, p)-1))
         return self.frames[i] + (p - self.phase[i]) / self.rates[i]
 
-    def gait(self, f):
+    def blend(self, f):
         i = self.segment(f)
         if i and f < self.frames[i] + self.change / 2:
             i -= 1
         if i + 1 == len(self.kinds):
-            return self.kinds[i], self.kinds[i], 0.
+            return i, i, 0.
         center = self.frames[i+1]
-        return self.kinds[i], self.kinds[i+1], E(f, center-self.change/2, center+self.change/2)
+        return i, i+1, E(f, center-self.change/2, center+self.change/2)
+
+    def gait(self, f):
+        i, j, weight = self.blend(f)
+        return self.kinds[i], self.kinds[j], weight
 
     def contact(self, i, goal):
         scale, leg, width = self.size
@@ -224,10 +246,13 @@ class Strides:
                 step = self.goal-remaining/(1-self.delay)
             else:
                 step = self.goal-2+(2-remaining)/(1+self.delay)
-        a, b, w = self.gait(f)
-        root, fk = capture(a, step)
+        left, right, w = self.blend(f)
+        a, b = self.kinds[left], self.kinds[right]
+        rows = self.takes[left]["knots"]
+        root, fk = sample(rows, step % 2 * len(rows) / 2)
         if w:
-            other, pose = capture(b, step)
+            rows = self.takes[right]["knots"]
+            other, pose = sample(rows, step % 2 * len(rows) / 2)
             root = root.lerp(other, w)
             fk = {k: v.slerp(pose[k], w) for k, v in fk.items()}
         run = mix(float(a in GAITS[2:]), float(b in GAITS[2:]), w)
@@ -306,6 +331,11 @@ class Track:
         leg = sum(rig.data.bones[n+".L"].length for n in ("thigh", "shin"))
         self.size = (rig.scale.x, leg, profile.get("build", 1))
         self.parts = []
+        self.overlays = []
+        for event in sc.get("actions", []):
+            if event["actor"] == actor and "capture" in event and event["do"] not in GAITS:
+                from engine.cinema.motion_bank import load
+                self.overlays.append((event, load(event["capture"])["clip"]["knots"]))
         events = [e for e in sc.get("actions", []) if e["actor"] == actor and e["do"] in TRAVEL]
         pos, yaw = self.origin, self.yaw
         i = 0
@@ -329,6 +359,40 @@ class Track:
                 path = Strides(chain, pos, yaw, self.size, fps, self.options, sc["length"])
                 pos = path.points[-1]
                 self.parts.append((path.first, path.last, path, pos, yaw))
+
+    def overlay(self, f, args, envelope):
+        # Keep the gait's root and contacts. The final IK pass owns reach targets.
+        for event, rows in self.overlays:
+            weight = envelope(event, f)
+            if not weight:
+                continue
+            u = (f-event["at"])/(event["end"]-event["at"])
+            _, pose = sample(rows, clamp(u)*(len(rows)-1))
+            loc, q, pivot, feet, angles, walk = args["info"]
+            pitch, twist, nod, look, tilt = angles
+            chest = pose["chest"].to_euler()
+            pitch += weight * max(-20, min(20, chest.x*45))
+            twist += weight * max(-26, min(26, chest.z*50))
+            nod += weight * max(-14, min(14, (pose["head"].to_euler().x-chest.x)*45))
+            for d, suffix in SIDES:
+                if event.get("capture_side", "both") not in ("both", suffix[1]):
+                    continue
+                dst = args["arms"][d]
+                # Transport the elbow in the shoulder's moving basis. Blending
+                # forearms independently can take the opposite arc through a wave.
+                shoulder, elbow = (v.normalized() for v in dst)
+                target, tip = (rz(-twist*.58) @ (pose[part+suffix] @ (d*X))
+                               for part in ("upper_arm", "forearm"))
+                lift = shoulder.rotation_difference(target)
+                rot = Q().slerp(lift, weight)
+                bend = shoulder.rotation_difference(elbow)
+                desired = shoulder.rotation_difference(lift.inverted() @ tip)
+                dst[0] = rot @ shoulder
+                dst[1] = rot @ (bend.slerp(desired, weight) @ shoulder)
+                wrists = args.setdefault("wrists", {-1:0., 1:0.})
+                bend = pose["forearm"+suffix].rotation_difference(pose["hand"+suffix]).to_euler().x
+                wrists[d] = mix(wrists[d], max(-42, min(42, bend*57.3)), weight)
+            args["info"] = loc, q, pivot, feet, (pitch, twist, nod, look, tilt), walk
 
     def apply(self, f, args):
         loc, old, pivot, feet, angles, walk = args["info"]

@@ -93,10 +93,23 @@ def animate(actor,a,sc,f,profile,cues,offset,fps,track=None):
    elif 'wrists' in args:
     for side in ([d] if e['do'] in ('talk','point') else [-1,1]):
      args['arms'][side]=[v.lerp(g,strength) for v,g in zip(args['arms'][side],gestures[side])]
+  track.overlay(f,args,amount)
  return args,face,target,breath,beat
 def tracks(cast,sc,profiles,fps):
  if 'locomotion' not in sc and not any(e['do'] in ('sprint','brisk') for e in sc.get('actions',[])):return {}
  return {k:Track(sc,k,cast[k],profiles[k],fps) for k in sc['cast']}
+
+def opening(sc,actor,side,f):
+ # Explicit secondary control. CMU has no per-finger measurements here.
+ return max((e['palm']*amount(e,f) for e in sc.get('actions',[]) if
+  e['actor']==actor and 'palm' in e and e.get('capture_side','both') in ('both',side)),default=0.)
+
+def digit(bone,base,side,index,weight):
+ if not weight:return base
+ # Spread from the middle pair and relax the curl in the hand's rest frame.
+ rest=bone.bone.matrix_local.to_quaternion()
+ turn=ry((1 if side=='R' else -1)*19*weight)@rx((index-1.5)*7*weight)
+ return rest.inverted()@turn@rest@base
 
 def act(cast,sc,f,profiles,cues,keys,offset,fps,paths=None):
  F=offset+f
@@ -119,10 +132,12 @@ def act(cast,sc,f,profiles,cues,keys,offset,fps,paths=None):
   for side in ['R','L']:
    sign=1 if side=='L' else -1
    point=max((amount(e,f) for e in sc.get('actions',[]) if e['actor']==k and e['do']=='point' and e.get('side','R')==side),default=0.)
+   spread=opening(sc,k,side,f)*(1-point)
    for i in range(4):
     p=a.pose.bones['digit'+str(i)+'.'+side]
     p.rotation_mode='QUATERNION'
-    p.rotation_quaternion=rz(sign*((4-i)*beat*2.7+breath*2+(18 if i else -13)*point))
+    base=rz(sign*((4-i)*beat*2.7+breath*2+(18 if i else -13)*point))
+    p.rotation_quaternion=digit(p,base,side,i,spread)
     p.keyframe_insert(data_path='rotation_quaternion',frame=F)
     if i==0:
      p.scale=(1,1+1.18*point,1);p.keyframe_insert(data_path='scale',frame=F)

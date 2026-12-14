@@ -1,3 +1,4 @@
+import { Notes } from './Notes'
 import React, { useEffect, useState } from 'react'
 import {
   X,
@@ -26,6 +27,7 @@ import {
 import {
   api,
   download,
+  saveText,
   Project,
   Job,
   useStudio,
@@ -311,6 +313,24 @@ function JsonEditor() {
           <Download />
           Экспорт JSON
         </button>
+        {story.version === 2 && (
+          <button
+            className="standard"
+            title="Планы и маркеры без медиа · OpenTimelineIO"
+            onClick={async () => {
+              try {
+                const draft = JSON.parse(text)
+                const result = await api('editorial?otio=true', 'POST', { story: draft })
+                saveText(draft.id + '.otio', result.content)
+                report('')
+              } catch (e: any) {
+                report(e.message)
+              }
+            }}
+          >
+            <Download /> Монтаж OTIO
+          </button>
+        )}
         <div className="spacer" />
         <button className="standard" onClick={() => check(false)}>
           <Check />
@@ -622,6 +642,7 @@ export function Dialogs() {
   const { modal, setModal } = useStudio()
   if (!modal) return null
   const titles: Record<string, string> = {
+    notes: 'Режиссёрская правка',
     projects: 'Проекты',
     new: 'Новый проект',
     settings: 'Параметры проекта',
@@ -644,7 +665,9 @@ export function Dialogs() {
           </button>
         </div>
         <div className="dialogBody scroll">
-          {modal === 'projects' ? (
+          {modal === 'notes' ? (
+            <Notes />
+          ) : modal === 'projects' ? (
             <Projects />
           ) : modal === 'new' || modal === 'settings' ? (
             <Settings create={modal === 'new'} />

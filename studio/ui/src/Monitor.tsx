@@ -144,6 +144,7 @@ function Board() {
 const modes = [
   ['scene', 'Сцена', Box],
   ['board', 'Раскадровка', LayoutGrid],
+  ['animatic', 'Аниматик', Clapperboard],
   ['frame', 'Кадр', Image],
   ['film', 'Фильм', Film],
 ] as const
@@ -179,6 +180,11 @@ export function Monitor() {
   const locked = scope.find((j) => ['running', 'queued'].includes(j.state))
   const clip = mode === 'film' && film
   const real = mode === 'frame' ? still?.(frame) : mode === 'scene' && shot ? still?.(frame) : undefined
+  const rows = scope.find((j) => j.kind === 'board' && j.state === 'done')?.shots || ctx.check.shots
+  const index = rows.findIndex((r: any) => r.first <= frame && frame <= r.last)
+  const cut = rows[index]
+  const panel = mode === 'animatic' && cut && !dirty &&
+    (still(Math.floor((cut.first + cut.last) / 2)) || (project.reference ? '/art/shot' + (index + 1) + '.webp' : ''))
   const current = useRef(frame)
   current.current = frame
   const stop = () => {
@@ -291,7 +297,17 @@ export function Monitor() {
           <Board />
         ) : (
           <div className="picture" style={{ transform: 'scale(' + zoom + ')' }}>
-            {clip ? (
+            {mode === 'animatic' ? (
+              panel ? (
+                <img alt={'Аниматик · план ' + (index + 1)} src={panel} onClick={play} />
+              ) : (
+                <div className="empty">
+                  <Clapperboard />
+                  <strong>Нет раскадровки для этого плана</strong>
+                  <button className="standard" onClick={() => launch('board')}>Собрать кадры</button>
+                </div>
+              )
+            ) : clip ? (
               <video
                 key={film}
                 ref={ref}
@@ -345,6 +361,9 @@ export function Monitor() {
               </button>
             )}
           </div>
+        )}
+        {mode === 'animatic' && panel && (
+          <small className="mutedBadge">План {index + 1} · {cut.last - cut.first + 1} к · без звука</small>
         )}
         {clip && ready?.muted === 1 && <small className="mutedBadge">Без реплик</small>}
       </div>

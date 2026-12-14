@@ -84,6 +84,31 @@ else:
     s.world.node_tree.nodes["Background"].inputs[1].default_value = 0.36
 prev = set(s.objects)
 cars, solid, projector = lot.make(style.get("stage", {}))
+if style.get("stage", {}).get("props"):
+    from engine.production import set_assets
+    props = style["stage"]["props"]
+    if set_assets.validate(props) != pack.get("asset_hashes"):
+        raise ValueError("Set asset versions changed, recompile the pack")
+    placed, usage = set_assets.place(props, M)
+    from math import sqrt
+    from engine.production import drop
+    for name, item in props.items():
+        if "drop" not in item:
+            continue
+        impulses = drop.bake(placed[name], item, total, M)
+        if item["drop"].get("dust"):
+            at = impulses[0]["frame"]
+            x, y = item["point"][:2]
+            floor = item["drop"].get("floor", 0)
+            radius = min(.8, .12 + .06 * sqrt(impulses[0]["impulse"]))
+            for side in (-1, 1):
+                puff = lot.halo((x, y, floor), radius, radius*.45, "978373", .23, True)
+                effects.show(puff, at, at+13, total)
+                for i, size in ((0, .03), (4, 1), (10, .65), (14, .01)):
+                    puff.location = W((x+side*radius*i/12, y, floor+radius*(.07+i/36)))
+                    puff.scale = (size,)*3
+                    insert(puff, at+i, "location", "scale")
+    print("SET", usage, flush=True)
 b.context.view_layer.update()
 tree = camera.obstacles(
     [o for o in set(s.objects) - prev if not o.parent and o.name not in ["Breakaway roof", "Breakaway wall"]]
@@ -93,6 +118,8 @@ if number is not None and style.get("shadow_stage"):
     shadow_rows = [row for row in rows if row["staging"].get("shadow")]
     if shadow_rows and s.frame_start <= shadow_rows[-1]["last"] and s.frame_end >= shadow_rows[0]["first"]:
         reel.shadow_stage(actors, style["shadow_stage"], shadow_rows[0]["first"], shadow_rows[-1]["last"], total)
+contact_report = []
+axis_samples = []
 event_list = []
 for shot in rows:
     for event in shot["staging"].get("events", []):
@@ -141,6 +168,7 @@ carpos = {k: list(o.location / M) + [0] for k, o in cars.items()}
 for ix, (row, sc) in enumerate(zip(rows, d["scenes"])):
     k = row["id"]
     start = row["first"]
+    pair = sorted(row["staging"].get("axis", list(actors) if len(actors)==2 else []))
     n = row["frames"]
     r = row["staging"]
     if (single and single != k) or (number is not None and not reel_start <= ix + 1 <= reel_end):
@@ -154,6 +182,11 @@ for ix, (row, sc) in enumerate(zip(rows, d["scenes"])):
     s.timeline_markers.new(k + " · " + row["zone"], frame=start)
     walk = acting.tracks(actors, sc, cfg, 30)
     frames = {1, n, (n + 1) // 2}
+    if r.get("contacts"):
+        from engine.production import interaction
+        for contact in r["contacts"]:
+            hit, before, hold, after = interaction.timing(contact)
+            frames.update(range(hit - before, hit + hold + after))
     if r.get("fade"):
         frames.add(n - r["fade"])
     if "insert" in r:
@@ -186,6 +219,9 @@ for ix, (row, sc) in enumerate(zip(rows, d["scenes"])):
         F = start + f - 1
         shadow = r.get("shadow", False)
         marks = blocking.drive(actors, cfg, keys, cues, sc, row, f, F, walk, continuous)
+        if r.get("contacts"):
+            from engine.production import interaction
+            contact_report.extend(interaction.inspect(row, f, marks, M))
         effects.feet(shadows, marks, F)
         for person, group in shadows.items():
             for o in group:
@@ -199,6 +235,9 @@ for ix, (row, sc) in enumerate(zip(rows, d["scenes"])):
                 pos, focus = reel.picture(cam, r, marks, f, F) or (pos, focus)
             for actor, channels in r.get("controls", {}).items():
                 reel.act(actors[actor], channels, f, F)
+        if pair and f in (1, n):
+            from engine.production import continuity
+            axis_samples.append(continuity.sample(pair, marks, pos, F, k))
         for name, car in cars.items():
             path = r.get("objects", {}).get(name)
             x, y, z, rot = blocking.curve(path, f, carpos[name])
@@ -270,6 +309,14 @@ if "--full-hd" in sys.argv:
     s.render.resolution_x, s.render.resolution_y = 1920, 1080
     dest = "master_1080"
 s.render.pixel_aspect_x = s.render.pixel_aspect_y = 1
+if axis_samples:
+    (job / (dest + ".axis.json")).write_text(json.dumps(dict(samples=axis_samples,
+        warnings=continuity.audit(axis_samples)), indent=2), encoding="utf8")
+if contact_report:
+    (job / (dest + ".contacts.json")).write_text(json.dumps(contact_report, indent=2), encoding="utf8")
+    for contact in contact_report:
+        if max(contact["gap_mm"], contact["target_mm"]) > 15:
+            raise ValueError("Shared contact missed by more than 15 mm: " + str(contact))
 (job / (dest + ".checks.json")).write_text(json.dumps(checks, indent=2), encoding="utf8")
 b.ops.wm.save_as_mainfile(filepath=str(job / (dest + ".pending.blend")), compress=True)
 os.replace(job / (dest + ".pending.blend"), job / (dest + ".blend"))

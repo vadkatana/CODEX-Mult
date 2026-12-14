@@ -24,6 +24,13 @@ class Draft(BaseModel):
     revision: int = 0
 
 
+class Note(Draft):
+    text: str = Field(min_length=1, max_length=500)
+    scene: int = Field(ge=1)
+    actor: str
+    frame: int = Field(ge=1)
+
+
 class Task(BaseModel):
     revision: int = Field(ge=1)
     kind: str
@@ -167,6 +174,38 @@ def archive(pid: str, restore: bool = False):
             raise store.Conflict("Сначала завершите задания проекта")
         c.execute("UPDATE projects SET archived=? WHERE id=?", (int(not restore), pid))
     return {"ok": True}
+
+
+@app.post("/api/notes")
+def propose_note(data: Note):
+    from .notes import propose
+    return propose(data.story, data.scene, data.actor, data.frame, data.text)
+
+
+@app.get("/api/motions")
+def motions():
+    from engine.cinema.motion_bank import inventory
+    return inventory()
+
+
+@app.get("/api/motions/{key}")
+def motion_preview(key: str):
+    from engine.cinema.motion_bank import PARENTS, load
+    record = load(key)
+    return dict(preview=record["preview"], parents=PARENTS, seconds=record["clip"]["seconds"])
+
+
+@app.post("/api/editorial")
+def editorial_plan(data: Draft, otio: bool = False):
+    from engine.production import editorial
+    story, _ = adapter.validate(data.story)
+    plan = editorial.timeline(story, adapter.shots(story))
+    if not otio:
+        return plan
+    try:
+        return {"content": editorial.export(plan)}
+    except (RuntimeError, ImportError) as exc:
+        raise HTTPException(503, str(exc)) from exc
 
 
 @app.post("/api/validate")

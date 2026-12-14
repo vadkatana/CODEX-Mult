@@ -1,0 +1,6 @@
+# OpenTimelineIO, Apache-2.0. CPython 3.11/3.12 x86-64, Linux and Windows.
+opentimelineio==0.18.1 \
+ --hash=sha256:e45fe3164c6e559e660b7e1cce6c87ef0b5d634743114823c6e1fb5f56f8601e \
+ --hash=sha256:c21df4cbda8f0ffae28c43889585fc40fe3533c82e34b22a32b364491145712f \
+ --hash=sha256:8f0924f818b496cf771612d489082bdb83f42b6bd97ed06589dd2e2c086742c9 \
+ --hash=sha256:f59a24d0be0b1efd70657214c5ef193ee37f5b88948ad603c31218fd910bdd36

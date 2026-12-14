@@ -1936,3 +1936,21 @@ progress {
     overflow: auto;
   }
 }
+
+.motionBank {
+  padding: 9px 5px;
+  border-bottom: 1px solid var(--line);
+}
+.motionBank summary { cursor: pointer; font-weight: 560; }
+.motionBank select, .motionBank small { display: block; width: 100%; margin-top: 7px; }
+.motionBank svg { margin-top: 6px; background: #191c21; }
+.motionBank .tools { margin: 4px 0; gap: 5px; }
+
+.dialog.notes { width: min(520px, 92vw); }
+.notePanel { display: grid; gap: 12px; }
+.notePanel .row { justify-content: space-between; gap: 16px; }
+.notePanel select { max-width: 46%; }
+.notePanel textarea { min-height: 76px; resize: vertical; padding: 10px; }
+.noteExamples { display: flex; flex-wrap: wrap; gap: 5px; }
+.noteExamples button { font-size: 11px; }
+.notePanel p { margin: 0; color: var(--gold); }

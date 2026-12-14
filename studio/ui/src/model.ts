@@ -2,8 +2,8 @@ import { createContext, useContext } from 'react'
 
 export type Group = 'actions' | 'emotions' | 'dialogue' | 'cameras' | 'audio' | 'effects' | 'props'
 export type Panel = 'scenes' | 'cast' | 'movement' | 'cameras' | 'voice' | 'set' | 'sound'
-export type Mode = 'board' | 'scene' | 'frame' | 'film'
-export type Modal = 'production' | 'projects' | 'new' | 'json' | 'history' | 'render' | 'settings' | null
+export type Mode = 'board' | 'animatic' | 'scene' | 'frame' | 'film'
+export type Modal = 'notes' | 'production' | 'projects' | 'new' | 'json' | 'history' | 'render' | 'settings' | null
 export type Selection = { kind: Group | 'scene' | 'role'; index: number; actor?: string }
 export type Data = Record<string, any>
 export interface EventData extends Data {
@@ -129,10 +129,13 @@ export async function api<T = any>(url: string, method = 'GET', data?: any): Pro
   return out
 }
 export function download(story: Story) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(story, null, 2)], { type: 'application/json' }))
+  saveText(story.id + '.json', JSON.stringify(story, null, 2))
+}
+export function saveText(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
   const a = document.createElement('a')
   a.href = url
-  a.download = story.id + '.json'
+  a.download = name
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 2000)
 }
@@ -355,7 +358,7 @@ export function isAuto(s: Story, sc: Scene) {
   return s.version === 2 && (sc.auto ?? s.auto ?? !sc.cameras?.length)
 }
 export function resetAction(e: Data, kind: string, sc: Scene, fps: number) {
-  for (const p of ['to', 'angle', 'point', 'target']) delete e[p]
+  for (const p of ['to', 'angle', 'point', 'target', 'capture', 'capture_side', 'palm']) delete e[p]
   e.do = kind
   if (moving.includes(kind)) {
     const [x, y] = startXY(sc, e)

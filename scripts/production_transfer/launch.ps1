@@ -2,11 +2,19 @@
 $ErrorActionPreference = 'Stop'
 $root = $env:TF_TRANSFER_ROOT
 if (!$root) {
-    foreach ($candidate in @($PSScriptRoot, (Split-Path $PSScriptRoot), (Split-Path (Split-Path $PSScriptRoot)), 'R:\ToonFactory')) {
+    $candidate = $PSScriptRoot
+    for ($i=0; $i -lt 3 -and $candidate; $i++) {
         if (Test-Path -LiteralPath (Join-Path $candidate 'production') -PathType Container) {
             $root = $candidate
             break
         }
+        $candidate = Split-Path -Parent $candidate
+    }
+}
+if (!$root) {
+    $candidate = Join-Path ([IO.Path]::GetPathRoot($PSScriptRoot)) 'ToonFactory'
+    if (Test-Path -LiteralPath (Join-Path $candidate 'production') -PathType Container) {
+        $root = $candidate
     }
 }
 if (!$root) { throw 'Drag the ToonFactory folder onto Package.cmd.' }

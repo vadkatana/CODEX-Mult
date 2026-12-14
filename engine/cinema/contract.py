@@ -54,11 +54,28 @@ def validate(d):
    if p[0] in C['props']:p[0]='bench'
   if sc['location']=='animation_lab':sc['location']='empty'
   motion=sc.pop('locomotion',{})
-  fields(motion,w,'start brake change turn through')
+  fields(motion,w,'start brake change turn through clips')
+  if 'clips' in motion:
+   from .motion_bank import load, GAITS
+   fields(motion['clips'],w,' '.join(GAITS))
+   for gait,key in motion['clips'].items():load(key,gait)
   for key in ('start','brake','change','turn'):
    if key in motion:num(motion[key],w,1,120,True)
   check(type(motion.get('through',False)) is bool,w,'through нужен boolean')
+  upper={}
   for a in sc.get('actions',[]):
+   if 'capture' in a:
+    from .motion_bank import load, GAITS, OVERLAYS, UPPER
+    check('locomotion' in raw,w,'включите Motion Capture')
+    kind=a['do'];source=load(a.pop('capture'))['metadata']['category']
+    if kind in GAITS:check(source==kind,w,'несовместимый цикл')
+    else:
+     check(kind in OVERLAYS and source in UPPER,w,'несовместимый жест')
+     member(a.pop('capture_side','both'),['L','R','both'],w)
+     num(a.pop('palm',0),w,0,1)
+     windows=upper.setdefault(a['actor'],[])
+     check(not any(lo<=a['end'] and a['at']<=hi for lo,hi in windows),w,'пересечение жестов')
+     windows.append((a['at'],a['end']))
    if a['do']=='brisk':a['do']='walk'
    if a['do']=='sprint':a['do']='run'
    if a['do']=='reach':
