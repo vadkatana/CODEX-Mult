@@ -81,8 +81,10 @@ def archive(job):
         "overrides.json",
         "notes.json",
         "report.md",
+        "quality.json",
+        "alignment.json",
     ]
-    check(all((job / name).is_file() for name in files[:6]), "Сначала соберите сцену")
+    check(all((job / name).is_file() for name in files[:7]), "Сначала соберите сцену")
     with zipfile.ZipFile(job / "scene.pending.zip", "w", allowZip64=True) as z:
 
         def add(f):
