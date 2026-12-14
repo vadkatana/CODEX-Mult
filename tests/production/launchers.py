@@ -67,5 +67,29 @@ class Launchers(unittest.TestCase):
         self.invoke(script)
 
 
+    def test_isolated_review(self):
+        review = self.root.parent / "Обзор студии"
+        review.mkdir()
+        script = review / "review-studio-v2.ps1"
+        shutil.copyfile(ROOT / script.name, script)
+        settings = self.root / "tools/runtime.json"
+        data = json.loads(settings.read_text())
+        data["pwsh"] = SHELL
+        data["blender"] = "tools/bin/ffmpeg.exe"
+        settings.write_text(json.dumps(data))
+        command = [SHELL, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                   "-File", script, "-SourceRoot", self.root, "-PrepareOnly"]
+        for _ in range(2):
+            p = subprocess.run(command, cwd=self.root, capture_output=True, timeout=30)
+            self.assertEqual(p.returncode, 0, p.stderr)
+        runtime = json.loads((review/"tools/runtime.json").read_text(encoding="utf-8-sig"))
+        self.assertEqual(Path(runtime["blender"]), self.root / data["blender"])
+        self.assertEqual(json.loads(settings.read_text()), data)
+        existing = review / "tools/bin/ffmpeg.exe"
+        existing.write_bytes(b"keep")
+        self.assertNotEqual(subprocess.run(command, capture_output=True, timeout=30).returncode, 0)
+        self.assertEqual(existing.read_bytes(), b"keep")
+
+
 if __name__ == "__main__":
     unittest.main()

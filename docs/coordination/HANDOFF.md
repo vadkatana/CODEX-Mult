@@ -9,19 +9,19 @@ git fetch origin refs/heads/feature/toon-factory-v2
 if ($LASTEXITCODE) { throw 'fetch' }
 $sha = git rev-parse FETCH_HEAD
 if ($sha -ne ((git ls-remote origin refs/heads/feature/toon-factory-v2) -split '\s+')[0]) { throw 'SHA' }
-git log -8 --oneline $sha
+git log --oneline 76332fe..$sha
 git diff --stat 76332fe...$sha
 $review = Join-Path (Split-Path -Parent $PWD.Path) ('Toon-review-' + $sha.Substring(0,10))
 git worktree add --detach $review $sha
 if ($LASTEXITCODE) { throw 'Use an unused folder' }
+$original = $PWD.Path
 Set-Location $review
-python -B tests/cinema/contracts.py
-python -B tests/production/launchers.py
-python -B tests/production/release.py
-python -B setup/check_index.py
+.\REVIEW_STUDIO_V2.cmd "$original"
 ```
 
-Для release нужны FFmpeg и FFprobe в PATH, для launchers — PowerShell. Если удалённая производственная ветка ушла вперёд, сравнить изменённые пути и договориться по пересечениям до интеграции. Не копировать в Git каталог production, кэш, видео, модели или рабочие данные. Не выполнять merge, reset, clean или принудительную отправку. Откат проверки — закрыть обзорную копию и вернуться в исходный каталог. Передать через TASKS номер изменения, версии, результаты QA и номера проблемных кадров без закрытых материалов.
+Для первого запуска нужны готовый bootstrap в исходной папке и сеть. Дождитесь окончания работ Blender. Обзорный CMD сам запускает установку Studio, компиляцию интерфейса, пополнение из списка CMU и Khronos, тесты и локальную студию на http://127.0.0.1:7867. Сторонние сервисы оплаты, голосовые модели и авторские данные не нужны. Завершить сервер можно через Ctrl+C в том же окне. При запуске двойным щелчком CMD ищет основной worktree через Git. Можно также перетащить **папку установленного ToonFactory** на CMD в обзорной копии. Если основной проект в другой ветке, повторный запуск тестов не переключит её.
+
+Разделы ниже предназначены для выборочной проверки модулей. Если CMD отработал успешно, повторять установку из них не нужно. Для release нужны FFmpeg и FFprobe в PATH, для launchers — PowerShell. Если удалённая производственная ветка ушла вперёд, сравнить изменённые пути и договориться по пересечениям до интеграции. Не копировать в Git каталог production, кэш, видео, модели или рабочие данные. Не выполнять merge, reset, clean или принудительную отправку. Откат проверки — закрыть обзорную копию и вернуться в исходный каталог. Передать через TASKS номер изменения, версии, результаты QA и номера проблемных кадров без закрытых материалов.
 
 ## TF2-002
 
@@ -73,3 +73,7 @@ ID ролей и координаты подставить из своей по�
 ## TF2-010
 
 Откройте копию Story V2. Поставьте курсор на действие, выберите «Правка», роль, пример и «Проверить правку». Проверьте числа, примените и сохраните Ctrl+S. Отмена Ctrl+Z. На 90 свободных кадрах протестируйте «Обернись, испугайся и беги». Подбор маршрута вокруг препятствий пока ручной. «Зафиксируй стопы» включает локомоцию с остановкой для сцены и требует проверки следующей склейки.
+
+## TF2-011
+
+Сценарий автоматической проверки находится в начале документа. Для повторной проверки без установки и запуска браузера выполните в обзорной копии `powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./review-studio-v2.ps1 -CheckOnly`. Отчёт сохраняется в temp/review-v2.json, журналы в temp/review-v2. В Linux после установки зависимостей, импорта трёх CMU и трёх моделей выполните `python -B setup/review_v2.py --blender /путь/к/blender`. Для тестов нужен PowerShell 7 в PATH.
