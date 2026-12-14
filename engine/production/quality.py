@@ -89,7 +89,7 @@ def guard(out):
             raise RuntimeError("Less than 1.5 GiB RAM available")
     flag = os.environ.get("TF_PRESSURE")
     if flag and Path(flag).exists():
-        raise RuntimeError("Memory pressure. Inspect log and resume when safe.")
+        raise RuntimeError("Resource limit: " + Path(flag).read_text(encoding="utf-8") + ". Check telemetry.")
     if shutil.disk_usage(out).free < 2 * 1024**3:
         raise OSError("Less than 2 GiB free on the output drive")
 

@@ -5,6 +5,7 @@ import tempfile
 import sys
 import unittest
 import wave
+from unittest.mock import patch
 
 import numpy as np
 
@@ -40,6 +41,13 @@ class Tests(unittest.TestCase):
             arrange(self.data, out)
         arrange(self.data, self.root / "another")
         self.assertEqual((out / "mix.wav").read_bytes(), (self.root / "another/mix.wav").read_bytes())
+
+    def test_failed_synthesis(self):
+        folder = self.root / "interrupted"
+        with patch("engine.production.arrange.timbre", side_effect=ValueError("synthesis")):
+            with self.assertRaisesRegex(ValueError, "synthesis"):
+                arrange(self.data, folder)
+        self.assertEqual(list(folder.iterdir()), [])
 
     def test_invalid(self):
         for cue in [["music", "bow", 880, 23, 100, .3, 0],

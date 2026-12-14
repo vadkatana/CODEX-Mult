@@ -1,5 +1,6 @@
 """Frame-indexed instrumental stems for long Production cuts, without a speech path."""
 import argparse
+from contextlib import ExitStack
 import json
 from pathlib import Path
 import tempfile
@@ -13,6 +14,7 @@ FPS = 30
 SPF = score.SPF
 RATE = score.RATE
 STEMS = ("music", "wind", "industry", "steps", "impacts", "heartbeat")
+INSTRUMENTS = set(score.BUS) | {"felt", "bow", "thrum", "heart", "shoe", "scrape", "rush", "rubble"}
 BLOCK = 4 * RATE
 ROOM = ((29, .103), (49, .067), (89, .089), (131, .053), (197, .049),
         (307, .032), (433, .023), (569, .019), (811, .014), (1019, .009))
@@ -68,7 +70,7 @@ def arrange(config, folder):
     if type(frames) is not int or not 1 <= frames <= 54000 or not cues:
         raise ValueError("Invalid timeline")
     for bus, kind, at, length, hz, gain, pan in cues:
-        if not (bus in STEMS and type(at) is int and type(length) is int
+        if not (bus in STEMS and kind in INSTRUMENTS and type(at) is int and type(length) is int
                 and 1 <= at <= frames and 1 <= length <= 900 and at + length - 1 <= frames
                 and 0 < hz <= 1800 and 0 <= gain <= 1 and -1 <= pan <= 1):
             raise ValueError(f"Invalid event {bus} {kind} {at}")
@@ -78,11 +80,13 @@ def arrange(config, folder):
     folder.mkdir(parents=True, exist_ok=False)
     n = frames * SPF
     buses = [bus for bus in STEMS if any(row[0] == bus for row in cues)]
-    with tempfile.TemporaryDirectory(dir=folder) as temp:
+    with tempfile.TemporaryDirectory(dir=folder) as temp, ExitStack() as cleanup:
         buffers = {}
         peak = 0
         for bus in buses:
             sound = np.memmap(Path(temp) / bus, dtype="<f4", mode="w+", shape=(n, 2))
+            # Windows cannot unlink a mapped file while an exception holds a reference.
+            cleanup.callback(sound._mmap.close)
             buffers[bus] = sound
             for index, (track, kind, at, length, hz, gain, pan) in enumerate(cues):
                 if track != bus:

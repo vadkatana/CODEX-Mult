@@ -37,12 +37,68 @@ def memory():
     return (status.total - status.free) >> 20, status.free >> 20
 
 
+class RadeonTemperature:
+    """Optional read-only ADL5 probe. Keep the allocator alive until ADL shuts down."""
+
+    def __init__(self):
+        self.driver = None
+        self.pool = []
+        if os.name != "nt":
+            return
+
+        @c.CFUNCTYPE(c.c_void_p, c.c_int)
+        def alloc(size):
+            buf = c.create_string_buffer(size)
+            self.pool.append(buf)
+            return c.addressof(buf)
+
+        self.alloc = alloc
+        try:
+            driver = c.WinDLL(str(Path(os.environ["SystemRoot"]) / "System32" / "atiadlxx.dll"))
+            self.read = driver.ADL_Overdrive5_Temperature_Get
+            self.destroy = driver.ADL_Main_Control_Destroy
+            count = driver.ADL_Adapter_NumberOfAdapters_Get
+            if driver.ADL_Main_Control_Create(self.alloc, 1) == 0:
+                self.driver = driver
+                n = c.c_int()
+                self.adapters = range(min(32, n.value)) if count(c.byref(n)) == 0 else ()
+        except (OSError, KeyError, AttributeError):
+            self.close()
+
+    def hottest(self):
+        if not self.driver:
+            return None
+        results = []
+        for i in self.adapters:
+            temp = (c.c_int * 2)(8, 0)
+            if self.read(i, 0, c.byref(temp)) == 0 and 0 < temp[1] < 150000:
+                results.append(temp[1] / 1000)
+        return max(results, default=None)
+
+    def close(self):
+        if self.driver:
+            self.destroy()
+            self.driver = None
+            self.pool.clear()
+
+
+def pressure(row, budget_mib):
+    if row["ram_free_mb"] is not None and row["ram_free_mb"] < 1536:
+        return "RAM"
+    if budget_mib and (row["adapter_vram_mb"] or 0) > budget_mib * 0.9:
+        return "VRAM"
+    if (row["radeon_c"] or 0) >= 82:
+        return "GPU temperature"
+    return None
+
+
 class Monitor:
     def __init__(self):
         self.pdh = c.windll.pdh
         self.query = c.c_void_p()
         if self.pdh.PdhOpenQueryW(None, 0, c.byref(self.query)):
             raise OSError("PDH open failed")
+        self.gpu = RadeonTemperature()
         self.handles = {}
         for label, path in {
             "system_cpu": r"\Processor(_Total)\% Processor Time",
@@ -50,6 +106,7 @@ class Monitor:
             "video": r"\GPU Adapter Memory(*)\Dedicated Usage",
             "vram": r"\GPU Process Memory(*)\Dedicated Usage",
             "ram": r"\Process(*)\Working Set - Private",
+            "thermal": r"\Thermal Zone Information(*)\Temperature",
             "pid": r"\Process(*)\ID Process",
             "cpu": r"\Process(*)\% Processor Time",
         }.items():
@@ -59,6 +116,7 @@ class Monitor:
         self.pdh.PdhCollectQueryData(self.query)
 
     def close(self):
+        self.gpu.close()
         self.pdh.PdhCloseQuery(self.query)
 
     def values(self, name):
@@ -90,6 +148,9 @@ class Monitor:
         cpu = self.values("cpu").get(name)
         return dict(
             timestamp=time.time(),
+            radeon_c=self.gpu.hottest(),
+            acpi_zone_c=max((round(k - 273.15, 1) for k in self.values("thermal").values()
+                             if 273 < k < 425), default=None),
             pid=pid,
             cpu_pct=self.values("system_cpu").get("_Total"),
             blender_cpu_pct=None if cpu is None else cpu / (os.cpu_count() or 1),
@@ -105,10 +166,10 @@ class Monitor:
 
 def observe(log, argv, budget_mib):
     """Observe one process. A pressure flag asks the renderer to stop between frames."""
-    mon = Monitor()
     flag = log.with_suffix(".pressure")
     if flag.exists():
         raise RuntimeError("Check previous memory pressure before resuming")
+    mon = Monitor()
     try:
         with log.open("x", newline="", encoding="utf8") as stream:
             proc = subprocess.Popen(argv, env={**os.environ, "TF_PRESSURE": str(flag.resolve())})
@@ -121,10 +182,10 @@ def observe(log, argv, budget_mib):
                     writer.writeheader()
                 writer.writerow(row)
                 stream.flush()
-                if (row["ram_free_mb"] is not None and row["ram_free_mb"] < 1536) or (
-                    budget_mib and (row["adapter_vram_mb"] or 0) > budget_mib * 0.9
-                ):
-                    flag.touch()
+                reason = pressure(row, budget_mib)
+                if reason and not flag.exists():
+                    flag.write_text(reason, encoding="utf-8")
+                    print("Stop requested:", reason, flush=True)
             return proc.returncode
     finally:
         mon.close()
