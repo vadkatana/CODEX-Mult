@@ -75,8 +75,10 @@ def validate(items):
         raise ValueError("Set dressing must be keyed by unique instance names (max 256)")
     for name, row in items.items():
         if (not name.isidentifier() or len(name) > 40 or not isinstance(row, dict)
-                or set(row) - {"asset", "point", "height", "yaw", "tint", "drop"} or row.get("asset") not in ASSETS):
+                or set(row) - {"asset", "point", "height", "yaw", "tint", "drop", "detached"} or row.get("asset") not in ASSETS):
             raise ValueError("Invalid prop " + name)
+        if "detached" in row and (row["asset"]!="Lantern" or type(row["detached"]) is not bool):
+            raise ValueError("Only the Lantern has a detachable lamp")
         point, tint = row.get("point"), row.get("tint", [1,1,1])
         if (not isinstance(point, list) or not isinstance(tint, list) or len(point) != 3 or len(tint) != 3
                 or not all(type(v) in (float,int) and math.isfinite(v)
@@ -124,6 +126,16 @@ def place(items, scale, texture_limit=1024):
             for obj in objects:
                 bpy.data.objects.remove(obj, do_unlink=True)
         meshes, origin, height = prototypes[asset]
+        if row.get("detached"):
+            meshes = [(m,t) for m,t in meshes if m.name.split(".")[0]=="LanternPole_Lantern"]
+            if len(meshes)!=1:
+                raise ValueError("Missing detachable lamp")
+            points = [t @ v.co for m,t in meshes for v in m.vertices]
+            low = Vector([min(p[k] for p in points) for k in range(3)])
+            high = Vector([max(p[k] for p in points) for k in range(3)])
+            origin = (high+low)*.5
+            origin.z = low.z
+            height = high.z-low.z
         parent = bpy.data.objects.new("Prop." + name, None)
         bpy.context.scene.collection.objects.link(parent)
         parent.location = Vector(row["point"]) * scale

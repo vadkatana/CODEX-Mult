@@ -96,6 +96,9 @@ if style.get("stage", {}).get("props"):
         if "drop" not in item:
             continue
         impulses = drop.bake(placed[name], item, total, M)
+        if style.get("reveal_drops"):
+            for child in placed[name].children_recursive:
+                effects.show(child, item["drop"]["at"], total, total)
         if item["drop"].get("dust"):
             at = impulses[0]["frame"]
             x, y = item["point"][:2]
@@ -183,6 +186,10 @@ for ix, (row, sc) in enumerate(zip(rows, d["scenes"])):
     s.timeline_markers.new(k + " · " + row["zone"], frame=start)
     walk = acting.tracks(actors, sc, cfg, 30)
     frames = {1, n, (n + 1) // 2}
+    if r.get("cuts") or r.get("acting") or r.get("air"):
+        frames.update(range(1,n+1))
+        for cut in r.get("cuts",[]):
+            s.timeline_markers.new(cut.get("reason", "Cut"),frame=start+cut["at"]-1)
     for beat in r.get("beats", []):
         from engine.production.sequence import window
         lo, hi = window(beat)
@@ -327,6 +334,9 @@ if contact_report:
         if max(contact["relative_error_mm"], contact["target_mm"]) > 15:
             raise ValueError("Shared contact missed by more than 15 mm: " + str(contact))
 (job / (dest + ".checks.json")).write_text(json.dumps(checks, indent=2), encoding="utf8")
+if style.get("acting_layers") and number is None:
+    from engine.production.drama import layers
+    layers(s, actors, job, style.get("captures", {}))
 b.ops.wm.save_as_mainfile(filepath=str(job / (dest + ".pending.blend")), compress=True)
 pending = job / (dest + ".pending.blend")
 if contact_rows:

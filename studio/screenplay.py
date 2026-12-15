@@ -34,6 +34,7 @@ class Reader(Protocol):
 
 
 class Russian:
+    words = WORDS
     def parse(self,text,cast,lead):
         aliases = {token:k for k in cast for token in (*ALIASES.get(k,()),k.lower())}
         aliases["герой"] = lead
@@ -55,7 +56,7 @@ class Russian:
             who,_,rest = phrase.partition(" ")
             if who in aliases:
                 actor,phrase = aliases[who],rest
-            for kind,words in WORDS.items():
+            for kind,words in self.words.items():
                 match = re.fullmatch("(?:"+words+r")(?: (.+))?",phrase)
                 if match:
                     detail = match[1] or ""

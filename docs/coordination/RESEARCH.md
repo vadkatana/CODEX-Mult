@@ -69,3 +69,10 @@ FreeMoCap интересен для калиброванных нескольк�
 ## C3-01
 
 Kenney явно выделяет модели и спрайты как CC0 в [City Builder](https://github.com/KenneyNL/Starter-Kit-City-Builder/blob/4535092b740b378b700efd9df9e27a631815b84a/README.md) и [Racing](https://github.com/KenneyNL/Starter-Kit-Racing/blob/2f2e5f2646dda89cb21d4e8539bab60c6e955dc8/README.md). Использованы только модели и палитры. Код наборов под MIT не переносился. URL, SHA-256 и высоты в catalog/city.json. Это стилизованный набор для среднего и дальнего плана. Доступ к api.polyhaven.com из этой среды вернул 403.
+
+## C3-02
+
+* По зеркалу Blender Studio Pipeline изучены [сборка планов](https://github.com/bpype/blender-studio-pipeline/blob/main/docs/artist-guide/shot-production/shot-assembly.md) и [готовность ригов](https://github.com/bpype/blender-studio-pipeline/blob/main/docs/artist-guide/shot-production/animation.md). Для передачи сохраняем границы в кадрах, привязку ролей и ассетов, раздельную проверку мимики и механики тела. Материалы фильмов не импортировались.
+* [Cinemachine Group Framing](https://github.com/needle-mirror/com.unity.cinemachine/blob/master/Documentation~/CinemachineGroupFraming.md) учитывает размер группы изменением дистанции или зума. Unity Companion License ограничена проектами Unity. В Blender применено собственное правило отъезда при увеличении роста и удержания стороны оси, без переноса пакета.
+* [CameraCtrl](https://github.com/hehao13/CameraCtrl) и [статья](https://arxiv.org/abs/2404.02101) рассматривают передачу траектории камеры в видеодиффузию. Код Apache-2.0, инструкция требует CUDA 11.7 и нескольких отдельных весов, включая загрузки Hugging Face. Для RX 580 не включали. Прав на веса по лицензии кода не предполагаем.
+* [OctoRig Studio](https://github.com/Octonove/octorig-studio) публикует код MIT, примеры имеют отдельные условия. Совместимость скелета и зависимости ML для весов требуют отдельного теста. Используется имеющийся конвертер Studio и проверка одобренных ригов.

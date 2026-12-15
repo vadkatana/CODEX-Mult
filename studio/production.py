@@ -110,6 +110,8 @@ def details(key: str):
             )
         }
         item["still"] = f if (job / "board" / f"{f:06}.png").is_file() else None
+        item["duet"] = (len(p["shots"])==1 and len(roles)==2 and not row["dialogue_ru"]
+                        and 150<=row["frames"]<=450)
         item["beats"] = p["direction"].get("shots",{}).get(row["id"],{}).get("beats",[])
         if row["staging"].get("contacts"):
             item["hasContacts"] = True
@@ -138,7 +140,16 @@ def details(key: str):
     )
 
 
+class CinematicEdit(BaseModel):
+    text: str = Field(min_length=1,max_length=4000)
+    tempo: float = Field(default=1,ge=.6,le=1.6)
+    intensity: float = Field(default=.78,ge=0,le=1)
+    pause: int = Field(default=12,ge=0,le=60)
+    reverse: bool = False
+
+
 class SequenceEdit(BaseModel):
+    cinematic: CinematicEdit | None = None
     revision: str
     shot: str
     beats: list[dict] = Field(max_length=32)
@@ -162,6 +173,16 @@ def sequence(key: str, edit: SequenceEdit):
         rule["beats"] = edit.beats
         cast = deepcopy(row["cast"])
         try:
+            if edit.cinematic:
+                from .cinematic import direct, stage
+                pack.check(len(p["shots"])==1 and not row["dialogue_ru"] and not edit.beats
+                           and not edit.facing, "Нужен одиночный план без диалога и ручных движений")
+                options = edit.cinematic.model_dump()
+                text = options.pop("text")
+                plan = direct(text,p["actors"],row["frames"],**options)
+                style = stage(plan,edit.shot,style.get("roles"))
+                rule = plan["rule"]
+                cast = rule["cast"]
             if edit.facing:
                 first = edit.beats[0]
                 a,b = (first[r]["actor"] for r in ("lead","reply"))

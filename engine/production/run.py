@@ -201,9 +201,15 @@ def execute(job, task, shot=""):
     if task in ("build", "fullhd", "rebuild"):
         check(all(s["staging"] for s in p["shots"]), "Нужна постановочная карта для каждого плана")
         if not (job / "mix.wav").exists():
-            sound = p["story"] if p["direction"].get("voices", True) else music_only(p["story"])
-            api.validate_project(sound)
-            api.audio(job, sound)
+            if "score" in p["direction"] and not p["direction"].get("voices",True):
+                from . import arrange
+                config = arrange.with_contacts(p["direction"]["score"], p)
+                arrange.arrange(config, job/"sound")
+                shutil.copyfile(job/"sound/mix.wav",job/"mix.wav")
+            else:
+                sound = p["story"] if p["direction"].get("voices", True) else music_only(p["story"])
+                api.validate_project(sound)
+                api.audio(job, sound)
         if task == "fullhd":
             if not (job / "master_1080.blend").exists():
                 make(job, "build", "--full-hd")

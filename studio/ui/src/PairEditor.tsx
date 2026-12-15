@@ -41,6 +41,9 @@ export function PairEditor({path,revision,row,roles,refresh,locked,probe}:{
 }) {
   const [bank, loaded] = useState<Data[]>([])
   const [beats, update] = useState<Data[]>(row.beats || [])
+  const [auto, direct] = useState(false)
+  const [plan, setPlan] = useState({text:row.action_ru || '',tempo:1,intensity:.78,pause:12,reverse:false})
+  function revise(change:Data) { show(undefined); setPlan({...plan,...change}) }
   const [facing, stage] = useState(false)
   const [busy, wait] = useState(false)
   const [error, fail] = useState('')
@@ -58,7 +61,8 @@ export function PairEditor({path,revision,row,roles,refresh,locked,probe}:{
   async function check(save=false) {
     fail(''); wait(true)
     try {
-      const result = await api(path+'/beats','POST',{revision,shot:row.id,beats,facing,save})
+      const result = await api(path+'/beats','POST',{revision,shot:row.id,save,
+        beats:auto?[]:beats,facing:!auto&&facing,cinematic:auto?plan:undefined})
       if(save) await refresh()
       else show(result)
     } catch(e:any) { fail(e.message) } finally { wait(false) }
@@ -67,6 +71,22 @@ export function PairEditor({path,revision,row,roles,refresh,locked,probe}:{
     <summary>Парные движения · {beats.length}</summary>
     <small>Локальные кадры от 1 до {row.last-row.first+1}. Выберите опорные отсчёты записей с нуля.</small>
     <fieldset disabled={busy || locked}>
+      {row.duet && <label><input type="checkbox" checked={auto}
+        onChange={e=>{show(undefined); direct(e.target.checked)}}/>Сценарий дуэта</label>}
+      {auto ? <>
+        <small>Новая ревизия заменит постановку, декорации и звук. Исходный пакет сохранится.</small>
+        <textarea aria-label="Сценарий дуэта" maxLength={4000} value={plan.text}
+          onChange={e=>revise({text:e.target.value})}/>
+        <small>Роли {roles.map(a=>a.id).join(' и ')}. После «атакует» укажите, кто блокирует или уклоняется.
+          Пауза задаётся словом «пауза». Для падения предмета напишите «фонарь падает».</small>
+        {([['tempo','Темп',.6,1.6,.05],['intensity','Интенсивность',0,1,.01],
+          ['pause','Пауза в кадрах',0,60,1]] as const).map(([key,title,min,max,step])=>
+          <label key={key}>{title} · {plan[key]}<input aria-label={title} type="range"
+            min={min} max={max} step={step} value={plan[key]}
+            onChange={e=>revise({[key]:Number(e.target.value)})}/></label>)}
+        <label><input type="checkbox" checked={plan.reverse} onChange={e=>revise({reverse:e.target.checked})}/>
+          Поменять стороны</label>
+      </> : <>
       {row.hasContacts && !dirty && <>
         <button onClick={probe}>Проверить кисти без рендера</button>
         {row.handReport?.length>0 && <HandReview frames={row.handReport}/>}
@@ -128,8 +148,11 @@ export function PairEditor({path,revision,row,roles,refresh,locked,probe}:{
         reply:track(roles[1].id,choices('block').find(x=>x.metadata.take==='144_07')||choices('block')[0])}])}>Добавить пару</button>
       {beats.length>0 && <label><input type="checkbox" checked={facing} onChange={e=>{show(undefined); stage(e.target.checked)}}/>
         Развернуть первую пару · 94 см. Влияет на последующие планы</label>}
-      <button onClick={()=>check()}>Проверить связку</button>
+      </>}
+      <button onClick={()=>check()}>{auto?'Построить карту':'Проверить связку'}</button>
       {preview && <>
+        {auto && <ol>{preview.direction.shots[row.id].cuts.map((c:Data)=>
+          <li key={c.at}>{c.at}–{c.end} · {c.reason} · {c.lens} мм</li>)}</ol>}
         <small>Контактов · {preview.contacts.length}. После сохранения откройте «Парные движения» для замера.</small>
         <button onClick={()=>saveText(path.split('/')[1]+'.json',JSON.stringify(preview.direction,null,2))}>Скачать постановку</button>
         <button onClick={()=>check(true)}>Открыть новую ревизию</button>
