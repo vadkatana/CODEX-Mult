@@ -6,7 +6,9 @@ const phases: Record<string,string> = {approach:'Подход', hold:'Удерж
 function HandReview({frames}: {frames:Data[]}) {
   const [index, seek] = useState(0)
   const frame = frames[index] || frames[0]
-  const issues = frames.flatMap((f,i)=>f.overlap || f.axial_mm < 0 ||
+  const supportIssue = (f:Data)=>Object.values<Data>(f.steps || {}).some(
+    s=>s.drift_mm > 1 || s.sole_slip_mm == null || s.sole_slip_mm > 1)
+  const issues = frames.flatMap((f,i)=>supportIssue(f) || f.overlap || f.axial_mm < 0 ||
     f.surface_mm == null || (f.phase==='hold' && f.surface_mm > 5) ? [i] : [])
   const next = issues.find(i=>i>index) ?? issues[0]
   return <div className="handReview">
@@ -21,6 +23,13 @@ function HandReview({frames}: {frames:Data[]}) {
       {frame.axial_mm < 0 && <div>Кисти поменялись местами</div>}
     </div>
     {frame.phase==='hold' && <div>Промах IK · {frame.target_mm.toFixed(2)} мм</div>}
+    {Object.entries<Data>(frame.steps || {}).map(([name,s])=>
+      <div key={name}>
+        <strong>{name} · {s.foot}</strong>
+        <div>Шаг {s.travel_mm.toFixed(1)} мм · подъём {s.lift_mm.toFixed(1)} мм</div>
+        <div>Скольжение опоры · {s.sole_slip_mm == null ? 'нет сетки' : s.sole_slip_mm.toFixed(3)+' мм'}</div>
+        <div>Дрейф лодыжки · {s.drift_mm.toFixed(2)} мм</div>
+      </div>)}
     {issues.length > 0 && <button onClick={()=>seek(next)}>К замечанию · {issues.length}</button>}
     <small>Кадры всей сцены. Проверьте пересечения и просветы свыше 5 мм при удержании.</small>
   </div>
@@ -67,6 +76,7 @@ export function PairEditor({path,revision,row,roles,refresh,locked,probe}:{
         const patch = (p:Data)=>edit(beats.map((old,j)=>j===i?{...old,...p}:old))
         return <section key={i}>
           <select aria-label="Ответ" value={b.kind} onChange={e=>patch({kind:e.target.value,
+            lead:{...b.lead,foot:undefined,step_mm:undefined},
             reply:track(b.reply.actor,choices(e.target.value)[0]),sound:e.target.value==='block'?'cloth':undefined,
             point:undefined,intensity:undefined,spacing_mm:undefined,arc_mm:undefined})}>
             <option value="block">Блок кистями</option><option value="dodge">Уклонение</option><option value="react">Реакция</option>
@@ -76,6 +86,7 @@ export function PairEditor({path,revision,row,roles,refresh,locked,probe}:{
             const clips=choices(k==='lead'?'strike':b.kind)
             const change=(x:Data)=>patch({[k]:{...t,...x}})
             return <div key={k}>
+              <strong>{k==='lead'?'Ведущий':'Партнёр'}</strong>
               <select aria-label={'Роль '+k} value={t.actor} onChange={e=>change({actor:e.target.value})}>
                 {roles.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
@@ -87,8 +98,18 @@ export function PairEditor({path,revision,row,roles,refresh,locked,probe}:{
                 <select aria-label={'Сторона '+k} value={t.side} onChange={e=>change({side:e.target.value})}>
                   <option>L</option><option>R</option>
                 </select></label>
+              {b.kind==='block' && <>
+                <label>Шаг, мм<input type="number" min="-180" max="180" value={t.step_mm??0}
+                  aria-label={k==='lead'?'Шаг ведущего':'Шаг партнёра'}
+                  onChange={e=>change({step_mm:+e.target.value})}/></label>
+                <label>Стопа<select aria-label={k==='lead'?'Стопа ведущего':'Стопа партнёра'}
+                  value={t.foot??t.side} onChange={e=>change({foot:e.target.value})}>
+                  <option value="L">Левая</option><option value="R">Правая</option>
+                </select></label>
+              </>}
             </div>
           })}
+          {b.kind==='block' && <small>Шаг от −180 до 180 мм. Минус — назад. Для шага задайте от 12 кадров на подготовку и возврат.</small>}
           {Object.entries({prepare:'Подготовка',at:'Акцент',hold:'Удержание',release:'Возврат'}).map(([k,title])=>
             <label key={k}>{title}<input type="number" value={b[k]??({prepare:10,hold:2,release:12} as Data)[k]}
               onChange={e=>patch({[k]:+e.target.value})}/></label>)}

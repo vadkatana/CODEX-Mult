@@ -61,3 +61,7 @@ FreeMoCap интересен для калиброванных нескольк�
 ## C2-07 · поверхности кистей
 
 Использованы штатные [BVHTree Blender](https://docs.blender.org/api/current/mathutils.bvhtree.html), evaluated depsgraph и группы hand, thumb, digit0–3 с весом выше 0,05. Проверены API в bpy 5.2.1 и [условия Blender Foundation](https://github.com/blender/blender/blob/main/COPYING) (GNU GPL). Вычисления на CPU, без новых расширений, весов или сетевых служб. Геометрия после модификаторов зависит от настроек viewport. Метод не обнаруживает полное вложение замкнутых объёмов без пересечения граней, коллизии между отсчётами и зазоры между рёбрами с точностью аналитического решателя.
+
+## C2-09 · смена опоры
+
+Сверен [контроллер Motion-Matching](https://github.com/orangeduck/Motion-Matching/blob/57b7250e0d34a4e456a34d47e24c2f05fdcc711e/controller.cpp#L773-L874) и [лицензия MIT](https://github.com/orangeduck/Motion-Matching/blob/57b7250e0d34a4e456a34d47e24c2f05fdcc711e/LICENSE). Контроллер сглаживает смену захвата и отпускает опору при выходе за радиус. В парном окне границы опоры заданы заранее. Сохранены собственные Track и ограничение длины ног, измерение скольжения переиспользовано из cinema.contact_review. Исходники и данные стороннего проекта не добавлялись.

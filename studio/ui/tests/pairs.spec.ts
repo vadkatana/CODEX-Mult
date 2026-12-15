@@ -4,7 +4,8 @@ test('Inspect a saved pair, navigate surface warnings and edit the next revision
   const role = (actor:string,side:string)=>({actor,side,key:'test',sample:45})
   const beat = {kind:'block',at:16,lead:role('a','R'),reply:role('b','L')}
   const row = {id:'Open',first:61,last:105,dialogue_ru:[],beats:[beat],hasContacts:true,handReport:[]}
-  const frame = {hands:{a:'R',b:'L'},axial_mm:111,frame:76,phase:'hold',target_mm:0,surface_mm:3.25,overlap:false}
+  const frame = {hands:{a:'R',b:'L'},axial_mm:111,frame:76,phase:'hold',target_mm:0,surface_mm:3.25,overlap:false,
+    steps:{a:{foot:'L',travel_mm:120,lift_mm:0,drift_mm:0,sole_slip_mm:0.001}}}
   const data = {revision:'demo',shots:[row],roles:[{id:'a',name:'A'},{id:'b',name:'B'}],
     title:'Проба',images:[],clips:[],status:{},notes:{},changes:{},windows:{},zones:[]}
   let requested = false
@@ -19,7 +20,7 @@ test('Inspect a saved pair, navigate surface warnings and edit the next revision
     return r.fulfill({json:{...data,shots:[{...row,handReport}]}})
   })
   await page.route('**/api/production/Example/beats',r=>{
-    expect(r.request().postDataJSON().beats[0]).toMatchObject({spacing_mm:123,arc_mm:52})
+    expect(r.request().postDataJSON().beats[0]).toMatchObject({spacing_mm:123,arc_mm:52,prepare:14,lead:{step_mm:120,foot:"L"},reply:{step_mm:-100}})
     return r.fulfill({json:{contacts:[{}]}})
   })
   await page.goto('/')
@@ -27,9 +28,14 @@ test('Inspect a saved pair, navigate surface warnings and edit the next revision
   await page.getByText('Парные движения · 1').click()
   await page.getByText('Проверить кисти без рендера').click()
   await expect(page.getByText('Удержание · кадр 76')).toBeVisible()
+  await expect(page.getByText('Скольжение опоры · 0.001 мм')).toBeVisible()
   await page.getByText('К замечанию · 1').click()
   await expect(page.getByText('Пересечение сеток')).toBeVisible()
   await page.getByLabel('Цели IK, мм').fill('123')
+  await page.getByLabel('Шаг ведущего').fill('120')
+  await page.getByLabel('Стопа ведущего').selectOption('L')
+  await page.getByLabel('Шаг партнёра').fill('-100')
+  await page.getByLabel('Подготовка').fill('14')
   await page.getByLabel('Прогиб, мм').fill('52')
   await expect(page.getByLabel('Замер контакта')).toHaveCount(0)
   await page.getByText('Проверить связку').click()

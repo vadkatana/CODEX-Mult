@@ -44,6 +44,19 @@ class Paired(unittest.TestCase):
         with self.assertRaises(ValueError):
             sequence.prepare(plan,self.cast|dict(host=[-2,0,0,90]),72)
 
+    def test_step_limits(self):
+        for options in (dict(step_mm=True),dict(step_mm=181),dict(foot="bad")):
+            invalid = dict(self.block,prepare=12,lead=self.block["lead"]|options)
+            with self.assertRaises(ValueError):
+                sequence.prepare(dict(beats=[invalid]),self.cast,45)
+        step = dict(self.block,lead=self.block["lead"]|dict(step_mm=165))
+        for beat in (step, dict(step,prepare=12,reply=step["reply"]|dict(step_mm=165))):
+            with self.assertRaises(ValueError):
+                sequence.prepare(dict(beats=[beat]),self.cast,45)
+        rule = dict(beats=[dict(step,prepare=12)],performance=dict(host={"foot.L":[]}))
+        with self.assertRaises(ValueError):
+            sequence.prepare(rule,self.cast,45)
+
     def test_blender(self):
         with tempfile.TemporaryDirectory(dir=root / "temp") as temp:
             folder = Path(temp)
@@ -66,7 +79,10 @@ class Paired(unittest.TestCase):
                   patch.object(pack,"discover",return_value=[source])):
                 old = pack.ingest(source,direction=style)
                 edit = production.SequenceEdit(revision=old.name,shot="Open",
-                                               beats=[dict(self.block,at=18,spacing_mm=122,arc_mm=52)])
+                                               beats=[dict(self.block,at=18,spacing_mm=96,arc_mm=52,
+                                                           prepare=14,release=16,
+                                                           lead=dict(self.block["lead"],step_mm=120,foot="L"),
+                                                           reply=dict(self.block["reply"],step_mm=-100,foot="R"))])
                 key = old.parent.name
                 preview = production.sequence(key,edit)
                 self.assertEqual(preview["contacts"][0]["at"],18)
@@ -84,8 +100,24 @@ class Paired(unittest.TestCase):
                 self.assertFalse((job/"take_Open.blend").exists())
                 shots = production.details(key)["shots"]
                 measured = shots[0]["handReport"]
-                self.assertEqual([x["frame"] for x in measured],list(range(8,34)))
-                self.assertAlmostEqual(measured[10]["gap_mm"],122,delta=.01)
+                self.assertEqual([x["frame"] for x in measured],list(range(4,38)))
+                self.assertAlmostEqual(measured[14]["gap_mm"],96,delta=.01)
+                self.assertLess(max(x["surface_mm"] for x in measured[14:18]),5)
+                self.assertLess(max(x["target_mm"] for x in measured[14:18]),1)
+                self.assertTrue(all(x["overlap"] is False for x in measured))
+                for name, distance in (("host",120),("other",-100)):
+                    steps = [x["steps"][name] for x in measured]
+                    slip = sum(v["sole_slip_mm"] for v in steps)
+                    print(name, "support slip (mm)", slip, flush=True)
+                    self.assertLess(slip, 1)
+                    self.assertLess(max(v["drift_mm"] for v in steps), 1)
+                    self.assertGreater(max(v["lift_mm"] for v in steps[:14]), 30)
+                    self.assertGreater(max(v["lift_mm"] for v in steps[18:]), 30)
+                    self.assertLess(abs(steps[-1]["lift_mm"]),1)
+                    for x in steps[14:18]:
+                        self.assertAlmostEqual(x["travel_mm"],distance,delta=1)
+                        self.assertLess(abs(x["lift_mm"]),1)
+                    self.assertLess(abs(steps[-1]["travel_mm"]),1)
                 self.assertNotIn("handReport",shots[1])
                 import os
                 os.utime(job/"probe_Open.blend",(1,1))

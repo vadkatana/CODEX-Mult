@@ -1,4 +1,4 @@
-"""Non-destructive, paired stationary clip windows inside a Production shot."""
+"""Non-destructive, paired clip windows inside a Production shot."""
 from functools import lru_cache
 import math
 from engine.cinema import motion_bank as bank
@@ -54,7 +54,7 @@ def prepare(rule, cast, length):
         item = beat.copy()
         for role, expected in (("lead","strike"),("reply",beat["kind"])):
             track = item.get(role)
-            if not isinstance(track,dict) or set(track)-{"actor","key","sample","side","before","after"}:
+            if not isinstance(track,dict) or set(track)-{"actor","key","sample","side","before","after","step_mm","foot"}:
                 raise ValueError("Проверьте дорожки участников")
             actor = track.get("actor")
             if not isinstance(actor,str) or actor not in cast or track.get("side") not in ("L","R"):
@@ -65,6 +65,15 @@ def prepare(rule, cast, length):
                            and lo<=a.get("end",length) for a in rule.get("actions",[]))
                     or any(lo<=b and hi>=a for a,b in used.get(actor,[]))):
                 raise ValueError("Конфликт позы, перемещения или контактов роли "+actor)
+            step = track.get("step_mm", 0)
+            if type(step) is not int or abs(step)>180 or track.get("foot","L") not in ("L","R"):
+                raise ValueError("Шаг от −180 до 180 мм, стопа L или R")
+            if step:
+                if beat["kind"] != "block" or min(beat.get("prepare",10),beat.get("release",12)) < 12:
+                    raise ValueError("Для шага в блоке нужны подготовка и возврат от 12 кадров")
+                layer = rule.get("performance",{}).get(actor,{})
+                if any(k in layer for k in ("foot.L","foot.R","rise","tumble")):
+                    raise ValueError("Шаг конфликтует с ключами опоры " + actor)
             used.setdefault(actor,[]).append((lo,hi))
             clip = bank.load(track.get("key"),expected)["clip"]
             count = len(clip["knots"])
@@ -81,6 +90,9 @@ def prepare(rule, cast, length):
         distance = math.dist(a[:2],b[:2])
         if not .65<=distance<=1.35 or abs(a[2]-b[2])>.25:
             raise ValueError("Для этой связки нужна общая опора и дистанция 0.65–1.35 м")
+        advance = sum(max(0,item[r].get("step_mm",0)) for r in ("lead","reply"))
+        if advance > 1000*distance-650:
+            raise ValueError("Для шага оставьте между участниками минимум 650 мм")
         for p,q in ((a,b),(b,a)):
             yaw = math.radians(p[3])
             if ((q[0]-p[0])*math.sin(yaw)-(q[1]-p[1])*math.cos(yaw))/distance < .8:
@@ -100,6 +112,18 @@ def prepare(rule, cast, length):
     out = dict(rule,beats=result,contacts=contacts)
     interaction.validate(out,cast,length)
     return out
+
+
+def foot_phase(beat, f):
+    """Shift weight, swing, land before the accent, then reverse after the hold."""
+    at, pre, hold, post = interaction.timing(beat)
+    end = at + hold - 1
+    t = min(1., (f-at+pre)/pre, (end+post-f)/post)
+    swing = min(1., max(0., (t-.18)/.60))
+    travel = ramp(swing, 0, 1)
+    lift = math.sin(math.pi*swing)**2
+    load = ramp(t, 0, .28)*(1-ramp(t, .68, 1))
+    return travel, lift, load
 
 
 @lru_cache(maxsize=12)
@@ -135,6 +159,19 @@ def apply(rule, actor, rig, f, args):
             delta = root - V(rows[clip["sample"]-clip["before"]][:3])
             # Move the pelvis within the support polygon. The planted targets stay in world space.
             shift = V([limit(v,cap) for v,cap in zip(delta,(.12,.13,.14))])*length*w
+            if clip.get("step_mm"):
+                from lot import M
+                side = 1 if clip.get("foot",clip["side"]) == "L" else -1
+                travel,lift,load = foot_phase(beat,f)
+                distance = clip["step_mm"] * M / (1000*rig.scale.x)
+                # Feet live in the stationary Track frame, forward along -Y.
+                # Move only the unloaded ankle. The support solver handles leg length.
+                feet[side].y -= distance*travel
+                feet[side].z += min(.07*length, .45*abs(distance))*lift
+                args["contacts"][side] = "swing" if lift > 1e-6 else "flat"
+                shift.x = shift.x*(1-load) - side*.10*length*load
+                shift.y = shift.y*(1-.75*w) - .42*distance*travel*(1-load)
+                shift.z -= .025*length*load
             pivot += shift
             loc += q @ shift * rig.scale.x
             for d, suffix in SIDES:
