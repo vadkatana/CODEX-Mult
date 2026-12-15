@@ -1,4 +1,4 @@
-"""Extended optional review in Blender with all six verified GLB files installed."""
+"""Extended optional review in Blender with all nineteen verified GLB files installed."""
 from pathlib import Path
 import sys
 import bpy
@@ -22,4 +22,4 @@ assert sum(o.name.startswith("Foliage") for o in assets)>120
 assert len({o.data for o in assets if o.name.startswith("Foliage")})==5
 assert all(max(img.size)<=1024 and img.packed_file for img in bpy.data.images
            if img.source=="FILE" and img.users and img.size[0])
-print("Forest, camera and six GLB props passed")
+print("Forest, camera and nineteen GLB props passed")

@@ -65,3 +65,7 @@ FreeMoCap интересен для калиброванных нескольк�
 ## C2-09 · смена опоры
 
 Сверен [контроллер Motion-Matching](https://github.com/orangeduck/Motion-Matching/blob/57b7250e0d34a4e456a34d47e24c2f05fdcc711e/controller.cpp#L773-L874) и [лицензия MIT](https://github.com/orangeduck/Motion-Matching/blob/57b7250e0d34a4e456a34d47e24c2f05fdcc711e/LICENSE). Контроллер сглаживает смену захвата и отпускает опору при выходе за радиус. В парном окне границы опоры заданы заранее. Сохранены собственные Track и ограничение длины ног, измерение скольжения переиспользовано из cinema.contact_review. Исходники и данные стороннего проекта не добавлялись.
+
+## C3-01
+
+Kenney явно выделяет модели и спрайты как CC0 в [City Builder](https://github.com/KenneyNL/Starter-Kit-City-Builder/blob/4535092b740b378b700efd9df9e27a631815b84a/README.md) и [Racing](https://github.com/KenneyNL/Starter-Kit-Racing/blob/2f2e5f2646dda89cb21d4e8539bab60c6e955dc8/README.md). Использованы только модели и палитры. Код наборов под MIT не переносился. URL, SHA-256 и высоты в catalog/city.json. Это стилизованный набор для среднего и дальнего плана. Доступ к api.polyhaven.com из этой среды вернул 403.

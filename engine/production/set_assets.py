@@ -1,6 +1,7 @@
 """Verified optional set dressing. Only declared resources are fetched, never during a bake."""
 import argparse
 import hashlib
+import json
 import math
 from pathlib import Path
 import tempfile
@@ -19,22 +20,47 @@ ASSETS = {
 }
 
 
-def source(name, fetch=False):
+CITY = json.loads((ROOT / "catalog/city.json").read_text(encoding="utf-8"))
+ASSETS.update({k: (v["name"],v["sha256"]) for k,v in CITY.items()})
+
+
+def resources(name):
     if name not in ASSETS:
         raise ValueError("Unknown prop")
     sha = ASSETS[name][1]
-    path = STORE / (sha + ".glb")
+    if name in CITY:
+        item = CITY[name]
+        url = item["url"]
+        palette = item["palette"]
+        base = STORE / palette
+        yield base/"Textures/colormap.png", palette, url.rsplit("/", 1)[0]+"/Textures/colormap.png"
+    else:
+        base = STORE
+        url = (f"https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/{REVISION}/"
+               f"Models/{name}/glTF-Binary/{name}.glb")
+    yield base/(sha+".glb"), sha, url
+
+
+def installed(name):
+    return all(path.is_file() for path, _, _ in resources(name))
+
+
+def source(name, fetch=False):
+    for path, sha, url in resources(name):
+        verify(path, sha, url, name, fetch)
+    return path
+
+
+def verify(path, sha, url, name, fetch):
     if path.resolve() != path:
         raise ValueError("Linked asset")
     if fetch and not path.exists():
-        url = (f"https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/{REVISION}/"
-               f"Models/{name}/glTF-Binary/{name}.glb")
         with urllib.request.urlopen(url, timeout=60) as response:
             data = response.read(16 * 1024**2)
         if hashlib.sha256(data).hexdigest() != sha:
             raise ValueError("Unexpected GLB")
-        STORE.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(dir=STORE, delete=False) as tmp:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
             tmp.write(data)
         Path(tmp.name).replace(path)
     if not path.is_file():
@@ -42,7 +68,6 @@ def source(name, fetch=False):
     with path.open("rb") as f:
         if hashlib.file_digest(f, "sha256").hexdigest() != sha:
             raise ValueError("Corrupt prop " + name)
-    return path
 
 
 def validate(items):
@@ -88,9 +113,12 @@ def place(items, scale, texture_limit=1024):
             origin.z = low.z
             prototypes[asset] = (meshes, origin, high.z-low.z)
             for image in set(bpy.data.images)-prior:
+                if not max(image.size):
+                    raise ValueError("Missing texture for "+asset)
                 ratio = min(1., texture_limit/max(image.size))
                 if ratio < 1:
                     image.scale(*(max(1, round(n*ratio)) for n in image.size))
+                if not image.packed_file:
                     image.pack()
                 pixels += image.size[0]*image.size[1]
             for obj in objects:
@@ -141,9 +169,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--find", default="")
     parser.add_argument("--fetch", nargs="+", choices=list(ASSETS))
+    parser.add_argument("--city", action="store_true", help="Fetch the Kenney CC0 street library")
     args = parser.parse_args()
     for name, (label, digest) in ASSETS.items():
-        if args.fetch and name in args.fetch:
+        if (args.fetch and name in args.fetch) or (args.city and name in CITY):
             source(name, fetch=True)
         if args.find.casefold() in (name+" "+label).casefold():
-            print(name, label, "CC0-1.0", digest[:12], (STORE/(digest+".glb")).is_file())
+            print(name, label, "CC0-1.0", digest[:12], installed(name))

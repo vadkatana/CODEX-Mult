@@ -90,7 +90,20 @@
   "ToyCar",
   "Lantern",
   "WaterBottle",
-  "BoomBox"
+  "BoomBox",
+  "BuildingGarage",
+  "BuildingSmallA",
+  "BuildingSmallB",
+  "BuildingSmallC",
+  "BuildingSmallD",
+  "GrassTreesTall",
+  "PavementFountain",
+  "RoadStraightLightposts",
+  "RoadIntersection",
+  "RoadStraight",
+  "VehicleTruckRed",
+  "VehicleTruckGreen",
+  "VehicleMotorcycle"
  ],
  "visemes": [
   "rest",

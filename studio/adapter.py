@@ -112,8 +112,8 @@ def demo(name):
 
 
 def catalog():
-    from engine.production.set_assets import ASSETS, STORE
-    installed = [key for key,(_,sha) in ASSETS.items() if (STORE/(sha+".glb")).is_file()]
+    from engine.production.set_assets import ASSETS, installed as present
+    installed = [key for key in ASSETS if present(key)]
     samples = engine.read(ROOT / "catalog/voice_lab.json")["voices"]
     return dict(
         studio=engine.C,

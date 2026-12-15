@@ -129,6 +129,7 @@ def kit(name,x,y,z):
 def make(sc,extra):
  from engine.production import set_assets
  sizes = dict(SheenChair=.94,GlassVaseFlowers=.46,ToyCar=.12,Lantern=.51,WaterBottle=.25,BoomBox=.32)
+ sizes.update({k:v["height"] for k,v in set_assets.CITY.items()})
  props,library = [],{}
  for i,prop in enumerate(sc.get("props",[])):
   if prop[0] not in sizes:

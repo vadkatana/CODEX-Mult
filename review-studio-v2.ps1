@@ -61,7 +61,7 @@ try {
         if ($LASTEXITCODE) { throw 'Studio test dependencies failed' }
         & ./setup-studio-v2.ps1 -PythonExe $pyReview
         $models = @('Lantern','WaterBottle','BoomBox')
-        if ($Phase2) { $models += @('SheenChair','GlassVaseFlowers','ToyCar') }
+        if ($Phase2) { $models += @('SheenChair','GlassVaseFlowers','ToyCar') + @((Get-Content -Raw -Encoding UTF8 catalog/city.json | ConvertFrom-Json).PSObject.Properties.Name) }
         & $pyReview -B -m engine.production.set_assets --fetch @models
         if ($LASTEXITCODE) { throw 'Asset download failed' }
         if ($Vision) { & ./setup/vision.ps1 }
