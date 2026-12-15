@@ -1,5 +1,5 @@
 # Run inside an isolated review worktree. Only the tool paths and two codecs are reused.
-param([string]$SourceRoot, [switch]$PrepareOnly, [switch]$CheckOnly)
+param([string]$SourceRoot, [switch]$PrepareOnly, [switch]$CheckOnly, [switch]$Phase2, [switch]$Vision)
 $ErrorActionPreference = 'Stop'
 Push-Location -LiteralPath $PSScriptRoot
 try {
@@ -60,12 +60,19 @@ try {
         & $pyReview -m pip install --only-binary=:all: numpy==2.3.5 httpx==0.28.1
         if ($LASTEXITCODE) { throw 'Studio test dependencies failed' }
         & ./setup-studio-v2.ps1 -PythonExe $pyReview
-        & $pyReview -B -m engine.production.set_assets --fetch Lantern WaterBottle BoomBox
+        $models = @('Lantern','WaterBottle','BoomBox')
+        if ($Phase2) { $models += @('SheenChair','GlassVaseFlowers','ToyCar') }
+        & $pyReview -B -m engine.production.set_assets --fetch @models
         if ($LASTEXITCODE) { throw 'Asset download failed' }
-        & $env:TOON_BLENDER -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/motion_bank.py -- --fetch-cmu --extended
+        if ($Vision) { & ./setup/vision.ps1 }
+        $options = @('--fetch-cmu','--extended')
+        if ($Phase2) { $options += '--library' }
+        & $env:TOON_BLENDER -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/motion_bank.py -- @options
         if ($LASTEXITCODE) { throw 'CMU import failed' }
     }
-    & $pyReview -B setup/review_v2.py --blender $env:TOON_BLENDER
+    $reviewOptions = @('--blender',$env:TOON_BLENDER)
+    if ($Phase2) { $reviewOptions += '--phase2' }
+    & $pyReview -B setup/review_v2.py @reviewOptions
     if ($LASTEXITCODE) { throw 'Review failed. See temp/review-v2.json' }
     if (!$CheckOnly) {
         & $pyReview -B -m studio --port 7867

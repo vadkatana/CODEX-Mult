@@ -1,24 +1,24 @@
-# CLOUD Phase 2 · получение через Git
+# CLOUD Phase 2 · запуск на Windows через Git
 
-Проверенная основа — PR №5, 2d2fa68. Из корня установленного ToonFactory в PowerShell. Ниже создаётся отдельный каталог рядом с основной копией. Для повторного запуска используйте уже созданный REVIEW_STUDIO_V2.cmd в соответствующем каталоге. При изменении SHA создайте новую копию.
+Проверенная основа — PR №5, 2d2fa68. После остановки Blender и Studio в PowerShell из корня установленного ToonFactory. Сначала сравните SHA с Draft PR №6. Скрипт получения уже входит в опубликованную версию LOCAL. В рабочей ветке не выполняется переключение, сброс или слияние.
 
 ```powershell
 $original = $PWD.Path
 $ref = 'refs/heads/codex/cloud-phase2'
-git fetch --no-tags origin $ref
-if ($LASTEXITCODE) { throw 'fetch' }
-$sha = git rev-parse --verify FETCH_HEAD
-if ($LASTEXITCODE -or $sha -ne ((git ls-remote origin $ref) -split '\s+')[0]) { throw 'SHA' }
+$sha = ((git ls-remote origin $ref) -split '\s+')[0]
+if ($LASTEXITCODE -or $sha -notmatch '^[0-9a-f]{40}$') { throw 'Check Git remote' }
+git fetch --no-tags --no-recurse-submodules origin $ref
+if ($LASTEXITCODE -or (git rev-parse --verify FETCH_HEAD) -ne $sha) { throw 'Check SHA' }
 git merge-base --is-ancestor 2d2fa68eece20722f9134cf3e4ae9591112b4b0a $sha
 if ($LASTEXITCODE) { throw 'Check LOCAL base' }
-$review = Join-Path (Split-Path -Parent $original) ('Cloud2-' + $sha.Substring(0,10))
-git worktree add --detach $review $sha
-if ($LASTEXITCODE) { throw 'Keep existing files' }
-Set-Location $review
-.\REVIEW_STUDIO_V2.cmd "$original"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File setup/checkout-review.ps1 -SourceRoot $original -Commit $sha -CheckoutOnly
+if ($LASTEXITCODE) { throw 'Preserve existing worktree' }
+$review = Join-Path (Split-Path -Parent $original) ('Toon-review-' + $sha.Substring(0,10))
+Set-Location -LiteralPath $review
+.\REVIEW_CLOUD2.cmd "$original"
 ```
 
-Дождитесь окончания работ Blender. Путь запуска и отчёты сохраняются в новой копии. Закройте Studio через Ctrl+C. Следующие разделы Phase 1 оставлены для прежней ревизии.
+Первая установка использует GitHub, PyPI, npm и при необходимости официальный Node.js. Дождитесь окончания последовательной проверки в temp/review-v2.json. Для повторного запуска в той же проверочной папке достаточно REVIEW_CLOUD2.cmd. Остановка через Ctrl+C. Подробности и ограничения текущей версии в [C2-02](#c2-02), [C2-03](#c2-03), [C2-04](#c2-04), [C2-05](#c2-05) и [C2-06](#c2-06). Следующие разделы Phase 1 оставлены для прежней ревизии.
 
 # Передача Codex №1
 
@@ -152,3 +152,7 @@ $bl = (Get-Content ./tools/runtime.json -Raw | ConvertFrom-Json).blender
 ## C2-05
 
 В Studio откройте копию tram_41, «Режиссёрская правка», «Сценарий». Для проверки введите «На складе. Макс замечает Нику, пугается и бежит влево. Ника машет рукой.» Нажмите «Разобрать сценарий», проверьте путь, исполнителей и клипы, добавьте сцену. Действие отменяется Ctrl+Z. Неизвестные глаголы и отсутствующие движения блокируют предложение. Экспорт JSON сохраняет ссылки на локальную библиотеку. Волосы и одежда остаются у исходных моделей.
+
+## C2-06
+
+REVIEW_CLOUD2.cmd готовит 387 записей, шесть GLB, необязательный детектор и запускает проверку --phase2. Пропущенные модели скрыты в «Среда». Cтудия открывается на 127.0.0.1, порт 7867. Для работы без детектора запустите review-studio-v2.ps1 с параметром -Phase2 и путём -SourceRoot. Для проверки без установки добавьте -CheckOnly. Сборка не запускает выпуск LEGACY.

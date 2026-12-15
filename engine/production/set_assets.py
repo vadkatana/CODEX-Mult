@@ -10,6 +10,9 @@ ROOT = Path(__file__).resolve().parents[2]
 STORE = ROOT / "projects/.production/props"
 REVISION = "6927e3f720516e33929f0361d564a2c075f4b3d2"
 ASSETS = {
+    "SheenChair": ("Кресло", "f0af2a2b102d28d540236306ae19f8fb36842df76bd38cf76f063f9bd2853399"),
+    "GlassVaseFlowers": ("Ваза с цветами", "faa2e19329961652b585cc62132ef50b1d95dca8a6a2fd63409158e680563761"),
+    "ToyCar": ("Игрушечный автомобиль", "01a60862de55cd4b9f3acfab0b0def86451800f9c42467fcd61052c16cb9838c"),
     "Lantern": ("Уличный фонарь", "a79458c4b02d695187a952f23a63b8bf278e7bc3d316a3c2a314f2d6974181f1"),
     "WaterBottle": ("Бутылка", "b337e526fd6a162013c2984aeec163f5fbb4f717252724dfc3f3458bd51df94b"),
     "BoomBox": ("Магнитола", "f8b918445ebdd006768232205a62f5182d2208ca57f84c6ccc084943c0bc8f15"),
@@ -66,6 +69,7 @@ def place(items, scale, texture_limit=1024):
     validate(items)
     addon_utils.enable("io_scene_gltf2")
     prototypes, colors, placed = {}, {}, {}
+    camera = bpy.context.scene.camera
     pixels = 0
     for name, row in items.items():
         asset = row["asset"]
@@ -73,6 +77,7 @@ def place(items, scale, texture_limit=1024):
             before = set(bpy.data.objects)
             prior = set(bpy.data.images)
             bpy.ops.import_scene.gltf(filepath=str(source(asset)))
+            bpy.context.scene.camera = camera
             bpy.context.view_layer.update()
             objects = sorted(set(bpy.data.objects)-before, key=lambda x:x.name)
             meshes = [(o.data, o.matrix_world.copy()) for o in objects if o.type == "MESH"]
@@ -111,7 +116,9 @@ def place(items, scale, texture_limit=1024):
                     if key not in colors:
                         tinted = material.copy()
                         tree = tinted.node_tree
-                        shader = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+                        shader = next((n for n in tree.nodes if n.type == "BSDF_PRINCIPLED"),None)
+                        if not shader:
+                            continue
                         base = shader.inputs["Base Color"]
                         mix = tree.nodes.new("ShaderNodeMixRGB")
                         mix.blend_type = "MULTIPLY"

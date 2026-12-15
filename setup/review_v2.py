@@ -33,7 +33,14 @@ BLENDER = {
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--blender", required=True, type=Path)
-    exe = parser.parse_args().blender.resolve(strict=True)
+    parser.add_argument("--phase2",action="store_true",help="Include the extended CMU and CC0 integrations")
+    args = parser.parse_args()
+    exe = args.blender.resolve(strict=True)
+    python = list(PYTHON)
+    blender = dict(BLENDER)
+    if args.phase2:
+        python.extend(["tests/cinema/library2","tests/production/sequence"])
+        blender["tests/cinema/sets2"] = []
     env = dict(os.environ, TOON_BLENDER=str(exe), TEMP=str(TEMP), TMP=str(TEMP), TMPDIR=str(TEMP),
                OPENBLAS_NUM_THREADS="1", PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
     TEMP.mkdir(exist_ok=True)
@@ -41,11 +48,11 @@ def main():
     logs = TEMP / "review-v2"
     logs.mkdir(exist_ok=True)
     results = []
-    for path in [*PYTHON, *BLENDER]:
+    for path in [*python, *blender]:
         args = [sys.executable, "-B", path+".py"]
-        if path in BLENDER:
+        if path in blender:
             args = [str(exe), "-b", "--factory-startup", "--disable-autoexec",
-                    "--python-exit-code", "1", "-P", str(ROOT/(path+".py")), *BLENDER[path]]
+                    "--python-exit-code", "1", "-P", str(ROOT/(path+".py")), *blender[path]]
         log = logs / (path.replace("/", "-")+".log")
         start = time.monotonic()
         with log.open("wb") as stream:

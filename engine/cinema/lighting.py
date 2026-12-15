@@ -17,7 +17,7 @@ def setup(s,sun,rim):
  rim.rotation_euler=V((-.7,-1,-.28)).to_track_quat('-Z','Y').to_euler()
  return sun,fill,rim
 def apply(s,lights,sc,first,last):
- opt=sc.get('lighting',{});name=opt.get('scheme','day' if sc['location']=='day_street' else 'night')
+ opt=sc.get('lighting',{});name=opt.get('scheme','day' if sc['location']=='day_street' else 'sunset' if sc['location']=='forest_path' else 'night')
  key,fill,rim,bg,*powers=presets[name]
  for i,(l,k,color) in enumerate(zip(lights,['key','fill','rim'],[opt.get('color',key),fill,rim])):
   l.data.energy=powers[i]*opt.get('strength',1)*opt.get(k,1);l.data.color=col(color)[:3]

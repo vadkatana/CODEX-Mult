@@ -140,3 +140,18 @@ test('Append a screenplay with real clips and undo',async ({page})=>{
   await page.getByRole('button',{name:'JSON',exact:true}).click()
   expect(JSON.parse(await page.getByLabel('Story JSON',{exact:true}).inputValue()).scenes.length).toEqual(raw.scenes.length-1)
 })
+
+test('Use an installed CC0 set item and a forest location',async ({page})=>{
+  test.skip(process.env.STUDIO_SETS!=='1','Install Phase 2 props first')
+  await page.goto('/')
+  await page.getByRole('button',{name:'Среда',exact:true}).click()
+  await page.locator('.library').getByText('Лесная тропа').click()
+  await page.locator('.library').getByText('Кресло · CC0').click()
+  await page.getByRole('button',{name:'JSON',exact:true}).click()
+  const raw = JSON.parse(await page.getByLabel('Story JSON',{exact:true}).inputValue())
+  expect(raw.scenes[0].location).toBe('forest_path')
+  expect(raw.scenes[0].props.at(-1)[0]).toBe('SheenChair')
+  await page.getByTitle('Закрыть').click()
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+z')
+})

@@ -112,10 +112,13 @@ def demo(name):
 
 
 def catalog():
+    from engine.production.set_assets import ASSETS, STORE
+    installed = [key for key,(_,sha) in ASSETS.items() if (STORE/(sha+".glb")).is_file()]
     samples = engine.read(ROOT / "catalog/voice_lab.json")["voices"]
     return dict(
         studio=engine.C,
-        cinema=engine.contract.C,
+        cinema=dict(engine.contract.C, props=[k for k in engine.contract.C["props"]
+                    if k not in ASSETS or k in installed]),
         voices=list(engine.contract.S["speakers"]),
         samples={
             v["voice"]: f"assets/audio/voice_lab/{k}.wav"

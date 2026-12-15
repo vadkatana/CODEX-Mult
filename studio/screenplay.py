@@ -7,7 +7,7 @@ from typing import Protocol
 from engine.cinema import matching, motion_bank as bank
 from . import adapter
 
-PLACES = {"на складе":"warehouse", "в переулке":"night_street","ночной переулок":"night_street",
+PLACES = {"в лесу":"forest_path","на тропе":"forest_path","у дороги":"traffic","на складе":"warehouse", "в переулке":"night_street","ночной переулок":"night_street",
           "на улице":"day_street","в офисе":"office","в гостиной":"living_room"}
 WORDS = {
     "walk":r"идет|пошел|пошла|шагает", "brisk":r"быстро идет|ускоряет шаг",
@@ -112,6 +112,7 @@ def propose(raw, scene, actor, text, reader: Reader | None=None):
     changes = []
     takes = {r["metadata"]["take"]:r for r in bank.inventory()["items"] if "take" in r["metadata"]}
     gait_roles = set()
+    place = None
     for move in moves:
         who,kind,detail = move.actor,move.kind,move.detail
         if who not in pos or kind not in (*WORDS,"place"):
@@ -119,7 +120,8 @@ def propose(raw, scene, actor, text, reader: Reader | None=None):
         if kind=="place":
             if at!=1 or detail not in PLACES.values():
                 raise ValueError("Одна локация в начале сцены")
-            sc["location"] = detail
+            place = detail
+            sc["location"] = "day_street" if place=="traffic" else place
             continue
         x,y,yaw = pos[who]
         cut = at
@@ -198,6 +200,19 @@ def propose(raw, scene, actor, text, reader: Reader | None=None):
     if not sc["actions"]:
         raise ValueError("Укажите действие")
     sc["length"] = at-1
+    if place:
+        sc["lighting"] = dict(scheme={"night_street":"night","day_street":"day","office":"cool",
+                             "living_room":"sunset","warehouse":"dramatic","forest_path":"sunset","traffic":"day"}[place])
+        if place=="traffic":
+            if any(y>2.6 for _,y,_ in [*sc["cast"].values(),*pos.values()]) or any(
+                    a.get("to",[0,0])[1]>2.6 for a in sc["actions"]):
+                raise ValueError("Перенесите участников с полосы движения машины")
+            frames = min(sc["length"],fps*3)
+            reach = 9*frames/fps
+            sc["vehicles"] = [{"type":"car","at":1,"end":frames,
+                               "from":[-reach,4.95,0],"to":[reach,4.95,0]}]
+        if place=="night_street":
+            sc["props"] = [["wires",0,3,0]]
     for who in sorted(gait_roles):
         role = base["characters"][who]
         profile = {**adapter.engine.C["characters"][role["preset"]],**role}

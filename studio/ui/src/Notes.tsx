@@ -42,7 +42,7 @@ export function Notes() {
         placeholder={script?"На складе. Герой идёт и машет рукой.":"Сделай бег быстрее на 15%"} onChange={(e) => { clear(); write(e.target.value) }} />
       <small>Локальные команды · без отправки в сеть</small>
       <div className="noteExamples">
-        {(script?['Герой машет рукой и пугается.', 'На складе. Герой идёт влево, затем замирает.',
+        {(script?['В лесу. Герой машет рукой и пугается.', 'На складе. Герой идёт влево, затем замирает.',
           'В переулке. Герой бежит вправо, оборачивается и вздрагивает.']:examples).map((value) => <button className="standard" key={value} disabled={busy}
           onClick={() => { clear(); write(value) }}>{value}</button>)}
       </div>

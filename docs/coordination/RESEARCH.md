@@ -47,3 +47,13 @@
 Для короткого плана с одним исполнителем проверены FFmpeg, [MediaPipe 0.10.21](https://pypi.org/project/mediapipe/0.10.21/) Pose full и CPU XNNPACK. В дистрибутиве есть оба TFLite, SHA-256 проверяются в scripts/detect_pose.py до обработки. Код MediaPipe распространяется по Apache-2.0, NumPy по BSD-3-Clause, OpenCV 4.x по Apache-2.0 с отдельными условиями компонентов сборки. Сети не передаются в репозитории. Отдельные коммерческие условия весов независимо подтвердить не удалось. Флаг commercial в metadata относится к правам пользователя на видео. Захват остаётся техническим материалом до проверки моделей и источника, автоматического разрешения на выпуск нет.
 
 FreeMoCap интересен для калиброванных нескольких камер, но восстановление глубины требует синхронных ракурсов. FreeClipMoCap и [MMPose](https://github.com/open-mmlab/mmpose) оставлены для сравнения по видимости и времени CPU. Лицензия кода не разрешает автоматически использование всех контрольных точек и тренировочных данных. Недоступные здесь внешние веса не тестировались. Для смены детектора нужны 33 точки в порядке MediaPipe, координаты XYZ от таза, проекции на квадратный кадр и оценка видимости. Второй трек, поворот камеры, сквозной трекинг при перекрытиях и истинная метрическая глубина пока не поддерживаются.
+
+## C2-06 · подтверждение прав на GLB
+
+Повторно проверен раздел Legal для каждого дополнения на зафиксированной версии KhronosGroup/glTF-Sample-Assets. Условия всех перечисленных частей — [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). В Git входят адреса и контрольные суммы. Установка загружает файлы напрямую у источника.
+
+* [SheenChair](https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/SheenChair/README.md) — Wayfair, Eric Chadwick.
+* [GlassVaseFlowers](https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/GlassVaseFlowers/README.md) — Eric Chadwick и Rico Cilliers.
+* [ToyCar](https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/ToyCar/README.md) — Guido Odendahl и Eric Chadwick. Это реквизит. Для движения по улице применяется штатный транспорт Director.
+
+Отложены AntiqueCamera из-за отдельных условий логотипа, а также TrafficCone, CommercialRefrigerator, ScatterPlant и другие смешанные наборы с CC BY до реализации передачи атрибуций в титры. Наличие текстуры Poly Haven под CC0 не снимает условий на остальную модель. Страница Kenney вернула HTTP 403. В лесной локации используются собственная процедурная геометрия и палитра проекта.
