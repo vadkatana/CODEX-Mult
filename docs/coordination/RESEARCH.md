@@ -57,3 +57,7 @@ FreeMoCap интересен для калиброванных нескольк�
 * [ToyCar](https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/ToyCar/README.md) — Guido Odendahl и Eric Chadwick. Это реквизит. Для движения по улице применяется штатный транспорт Director.
 
 Отложены AntiqueCamera из-за отдельных условий логотипа, а также TrafficCone, CommercialRefrigerator, ScatterPlant и другие смешанные наборы с CC BY до реализации передачи атрибуций в титры. Наличие текстуры Poly Haven под CC0 не снимает условий на остальную модель. Страница Kenney вернула HTTP 403. В лесной локации используются собственная процедурная геометрия и палитра проекта.
+
+## C2-07 · поверхности кистей
+
+Использованы штатные [BVHTree Blender](https://docs.blender.org/api/current/mathutils.bvhtree.html), evaluated depsgraph и группы hand, thumb, digit0–3 с весом выше 0,05. Проверены API в bpy 5.2.1 и [условия Blender Foundation](https://github.com/blender/blender/blob/main/COPYING) (GNU GPL). Вычисления на CPU, без новых расширений, весов или сетевых служб. Геометрия после модификаторов зависит от настроек viewport. Метод не обнаруживает полное вложение замкнутых объёмов без пересечения граней, коллизии между отсчётами и зазоры между рёбрами с точностью аналитического решателя.

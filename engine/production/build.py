@@ -119,6 +119,7 @@ if number is not None and style.get("shadow_stage"):
     if shadow_rows and s.frame_start <= shadow_rows[-1]["last"] and s.frame_end >= shadow_rows[0]["first"]:
         reel.shadow_stage(actors, style["shadow_stage"], shadow_rows[0]["first"], shadow_rows[-1]["last"], total)
 contact_report = []
+contact_rows = []
 axis_samples = []
 event_list = []
 for shot in rows:
@@ -188,6 +189,7 @@ for ix, (row, sc) in enumerate(zip(rows, d["scenes"])):
         frames.update(range(lo, hi+1))
         s.timeline_markers.new(beat["kind"], frame=start+beat["at"]-1)
     if r.get("contacts"):
+        contact_rows.append(row)
         from engine.production import interaction
         for contact in r["contacts"]:
             hit, before, hold, after = interaction.timing(contact)
@@ -320,8 +322,22 @@ if axis_samples:
 if contact_report:
     (job / (dest + ".contacts.json")).write_text(json.dumps(contact_report, indent=2), encoding="utf8")
     for contact in contact_report:
-        if max(contact["gap_mm"], contact["target_mm"]) > 15:
+        if max(contact["relative_error_mm"], contact["target_mm"]) > 15:
             raise ValueError("Shared contact missed by more than 15 mm: " + str(contact))
 (job / (dest + ".checks.json")).write_text(json.dumps(checks, indent=2), encoding="utf8")
 b.ops.wm.save_as_mainfile(filepath=str(job / (dest + ".pending.blend")), compress=True)
-os.replace(job / (dest + ".pending.blend"), job / (dest + ".blend"))
+pending = job / (dest + ".pending.blend")
+if contact_rows:
+    from engine.production.hand_review import review
+    evaluated = review(pending, contact_rows, M)
+    keyed = sorted((r["shot"], r["frame"]) for r in evaluated if r["phase"] == "hold")
+    if not keyed or keyed != sorted((r["shot"], r["frame"]) for r in contact_report):
+        raise ValueError("Saved contact intervals differ from bake")
+    for record in evaluated:
+        if record["phase"] == "hold" and max(record["relative_error_mm"], record["target_mm"]) > 15:
+            raise ValueError("Saved contact missed by more than 15 mm: " + str(record))
+    report = dict(scene_mtime_ns=pending.stat().st_mtime_ns, frames=evaluated)
+    (job / (dest + ".pending.hands.json")).write_text(json.dumps(report, indent=2), encoding="utf8")
+os.replace(pending, job / (dest + ".blend"))
+if contact_rows:
+    os.replace(job / (dest + ".pending.hands.json"), job / (dest + ".hands.json"))

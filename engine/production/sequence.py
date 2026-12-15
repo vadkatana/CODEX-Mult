@@ -45,7 +45,7 @@ def prepare(rule, cast, length):
     result = []
     for beat in beats:
         if not isinstance(beat,dict) or set(beat)-{
-            "kind","at","prepare","hold","release","lead","reply","point","intensity","sound"
+            "kind","at","prepare","hold","release","lead","reply","point","intensity","sound","spacing_mm","arc_mm"
         } or beat.get("kind") not in ("block","dodge","react"):
             raise ValueError("Нужен блок, уклонение или реакция")
         lo,hi = window(beat)
@@ -91,8 +91,10 @@ def prepare(rule, cast, length):
             arm = .18 if item["lead"]["side"]=="L" else -.18
             c.setdefault("point",[(a[0]+b[0])/2-arm*(b[1]-a[1])/distance,
                                   (a[1]+b[1])/2+arm*(b[0]-a[0])/distance,1.24+a[2]])
+            for key, default in (("spacing_mm", 111), ("arc_mm", 65)):
+                item[key] = c.setdefault(key, default)
             contacts.append(dict(c,hands=hands))
-        elif any(k in beat for k in ("point","intensity","sound")):
+        elif any(k in beat for k in ("point","intensity","sound","spacing_mm","arc_mm")):
             raise ValueError("Цель и звук контакта доступны для блока ладоней")
         result.append(item)
     out = dict(rule,beats=result,contacts=contacts)
@@ -136,6 +138,8 @@ def apply(rule, actor, rig, f, args):
             pivot += shift
             loc += q @ shift * rig.scale.x
             for d, suffix in SIDES:
+                if "spacing_mm" in beat and suffix == "." + clip["side"]:
+                    continue  # Contact IK owns this arm. Retain the captured counter-swing.
                 dst = args["arms"][d]
                 for i,bone in enumerate(("upper_arm","forearm")):
                     goal = rz(-twist*.58) @ (fk[bone+suffix] @ (d*X))

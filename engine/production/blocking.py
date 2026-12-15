@@ -177,7 +177,8 @@ def drive(actors, profiles, keys, cues, sc, row, f, F, walk, continuous):
                 pitch += lean
                 twist += turn
                 nod += head
-                reach(d, W(event["point"]), weight)
+                point, influence = interaction.trajectory(event, row["cast"], k, f, weight)
+                reach(d, W(point), influence)
         loc.z += h * M
         args["info"] = loc, q, pivot, feet, (pitch, twist, nod, look, tilt), stride
         inputs[k] = args, face, pose, breath, beat

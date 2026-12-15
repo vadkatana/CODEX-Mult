@@ -84,7 +84,21 @@ class Paired(unittest.TestCase):
             contacts = json.loads((folder/"probe.contacts.json").read_text())
             print("IK",contacts,flush=True)
             self.assertEqual([r["frame"] for r in contacts],[16,17,18,19])
-            self.assertLess(max(max(r["gap_mm"],r["target_mm"]) for r in contacts),5)
+            self.assertLess(max(max(r["relative_error_mm"],r["target_mm"]) for r in contacts),5)
+            report = json.loads((folder/"probe.hands.json").read_text())
+            self.assertEqual(report["scene_mtime_ns"], (folder/"probe.blend").stat().st_mtime_ns)
+            frames = report["frames"]
+            self.assertEqual([x["frame"] for x in frames], list(range(6,32)))
+            self.assertTrue(all(x["overlap"] is False and x["axial_mm"] > 0 for x in frames))
+            held = [x for x in frames if x["phase"] == "hold"]
+            self.assertEqual([x["frame"] for x in held], [16,17,18,19])
+            for x in held:
+                self.assertAlmostEqual(x["gap_mm"], 111, delta=.01)
+                self.assertLess(x["target_mm"], 1)
+                self.assertLess(x["surface_mm"], 5)
+            for phase in ("approach","release"):
+                gaps = [x["surface_mm"] for x in frames if x["phase"] == phase]
+                self.assertEqual(gaps, sorted(gaps, reverse=phase=="approach"))
             self.assertEqual(arrange.with_contacts(dict(frames=120,cues=[]),data)["cues"][0][2],16)
 
 
