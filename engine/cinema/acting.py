@@ -145,5 +145,8 @@ def act(cast,sc,f,profiles,cues,keys,offset,fps,paths=None):
    if type(a[name])==float:
     a[name]=float(clamp(face.get(name,0)));a.keyframe_insert(data_path='["'+name+'"]',frame=F)
   if keys is not None:portrait.pose(keys[k],a,cues.get(k,{}).get(str(F)),F)
+  if a.get("tf_expression_map"):
+   from engine.cinema import expression_map
+   expression_map.apply(a,face,args['info'][4],breath,beat,F)
  return {k:x[1] for k,x in sol.items()}
 

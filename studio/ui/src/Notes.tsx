@@ -7,7 +7,8 @@ const examples = [
 ]
 
 export function Notes() {
-  const { story, scene, si, local, actor, replace, setModal, select } = useStudio()
+  const { story, scene, si, local, actor, replace, seek, setModal, select } = useStudio()
+  const [script, mode] = useState(false)
   const [who, role] = useState(actor)
   const [text, write] = useState('')
   const [error, report] = useState('')
@@ -18,7 +19,7 @@ export function Notes() {
     clear()
     wait(true)
     try {
-      draft(await api('notes', 'POST', { story, scene: si + 1, frame: local, actor: who, text }))
+      draft(await api(script?'screenplay':'notes', 'POST', { story, scene: si + 1, frame: local, actor: who, text }))
     } catch (e: any) {
       report(e.message)
     } finally {
@@ -34,23 +35,28 @@ export function Notes() {
         </select>
         <span>Сцена {si + 1} · кадр {local} из {scene.length}</span>
       </div>
-      <textarea aria-label="Замечание" value={text} disabled={busy} maxLength={500}
-        placeholder="Сделай бег быстрее на 15%" onChange={(e) => { clear(); write(e.target.value) }} />
+      <label><input type="checkbox" checked={script} disabled={busy}
+        onChange={e=>{clear(); write(''); mode(e.target.checked)}}/> Сценарий · добавить сцену в конец</label>
+      {script && <small>Начальные позиции из выбранной сцены. Укажите ID роли или используйте «герой». Проверьте путь и кадрирование.</small>}
+      <textarea aria-label={script?'Текст сцены':'Замечание'} value={text} disabled={busy} maxLength={script?4000:500}
+        placeholder={script?"На складе. Герой идёт и машет рукой.":"Сделай бег быстрее на 15%"} onChange={(e) => { clear(); write(e.target.value) }} />
       <small>Локальные команды · без отправки в сеть</small>
       <div className="noteExamples">
-        {examples.map((value) => <button className="standard" key={value} disabled={busy}
+        {(script?['Герой машет рукой и пугается.', 'На складе. Герой идёт влево, затем замирает.',
+          'В переулке. Герой бежит вправо, оборачивается и вздрагивает.']:examples).map((value) => <button className="standard" key={value} disabled={busy}
           onClick={() => { clear(); write(value) }}>{value}</button>)}
       </div>
       {error && <div className="warning">{error}</div>}
       {result?.changes.map((change) => <p key={change}>{change}</p>)}
       <div className="row tools">
-        <button className="standard" disabled={busy || !text.trim()} onClick={propose}>Проверить правку</button>
+        <button className="standard" disabled={busy || !text.trim()} onClick={propose}>{script?'Разобрать сценарий':'Проверить правку'}</button>
         <button className="primary" disabled={!result || busy} onClick={() => {
           if (!result) return
           replace(result.story)
+          if (script) seek(story.scenes.reduce((n,s)=>n+s.length,1))
           select('role', 0, who)
           setModal(null)
-        }}>Применить к сцене</button>
+        }}>{script?'Добавить сцену':'Применить к сцене'}</button>
       </div>
     </div>
   )

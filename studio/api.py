@@ -32,6 +32,12 @@ class Note(Draft):
     frame: int = Field(ge=1)
 
 
+class Script(Draft):
+    text: str = Field(min_length=1,max_length=4000)
+    scene: int = Field(ge=1)
+    actor: str
+
+
 class Task(BaseModel):
     revision: int = Field(ge=1)
     kind: str
@@ -363,6 +369,12 @@ def cover(key: str, frame: int):
 
 
 app.include_router(production_router)
+@app.post("/api/screenplay")
+def propose_screenplay(data: Script):
+    from .screenplay import propose
+    return propose(data.story,data.scene,data.actor,data.text)
+
+
 app.include_router(capture_router)
 
 DIST = Path(__file__).parent / "ui/dist"

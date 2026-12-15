@@ -14,7 +14,7 @@ PYTHON = (
     "tests/production/arrange", "tests/production/release", "tests/production/launchers",
     "tests/production/editorial_runtime", "tests/production/editorial",
     "tests/production/interaction", "tests/production/drop",
-    "tests/production/continuity", "tests/production/combined", "tests/web/notes", "tests/web/test_backend",
+    "tests/production/continuity", "tests/production/combined", "tests/web/notes", "tests/web/screenplay", "tests/web/test_backend",
 )
 BLENDER = {
     "tests/cinema/capture_formats": ["--", "temp/cmu"],
@@ -22,6 +22,7 @@ BLENDER = {
     "tests/cinema/bank_apply": [],
     "tests/cinema/bank_extended": [],
     "tests/cinema/capture_layers": [],
+    "tests/cinema/expression_map": [],
     "tests/cinema/contact_review": [],
     "tests/cinema/locomotion": [],
     "tests/production/contact_ik": [],

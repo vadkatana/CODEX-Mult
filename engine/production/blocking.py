@@ -180,7 +180,7 @@ def drive(actors, profiles, keys, cues, sc, row, f, F, walk, continuous):
                 reach(d, W(event["point"]), weight)
         loc.z += h * M
         args["info"] = loc, q, pivot, feet, (pitch, twist, nod, look, tilt), stride
-        inputs[k] = args, face, pose
+        inputs[k] = args, face, pose, breath, beat
         result[k] = constrained(a, **args)
     interactions = rule.get("pairs", []) + ([rule["pair"]] if "pair" in rule else [])
     for striker, other, at in interactions:
@@ -190,7 +190,7 @@ def drive(actors, profiles, keys, cues, sc, row, f, F, walk, continuous):
             args.update(side=-1, punch=u)
             result[striker] = constrained(actors[striker], goal=result[other][1]["face"], **args)
     for k, a in actors.items():
-        args, face, pose = inputs[k]
+        args, face, pose, breath, beat = inputs[k]
         a.location, q = args["info"][:2]
         if a.rotation_quaternion.dot(q) < 0:
             q.negate()
@@ -217,6 +217,9 @@ def drive(actors, profiles, keys, cues, sc, row, f, F, walk, continuous):
                 a[name] = float(clamp(face.get(name, 0)))
                 insert(a, F, '["' + name + '"]')
         portrait.pose(keys[k], a, cues.get(k, {}).get(str(F)), F)
+        if a.get("tf_expression_map"):
+            from engine.cinema import expression_map
+            expression_map.apply(a, face, args["info"][4], breath, beat, F)
         wardrobe.wind(
             a,
             F,
