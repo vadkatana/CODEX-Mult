@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Boxes, Film, Download, X, Clapperboard, Check } from 'lucide-react'
 import { api } from './model'
+import { PairEditor } from './PairEditor'
 import './production.css'
 
 type Row = {
@@ -343,6 +344,8 @@ export function Production({ onClose }: { onClose: () => void }) {
               <div className="pfSide pfInfo">
                 {tab === 'Планы' && (
                   <>
+                    <PairEditor key={project+data.revision+row.id} path={path} revision={data.revision}
+                      row={row} roles={data.roles} refresh={async ()=>{setData(await api(path)); notify('Открыта новая ревизия')}} />
                     <h3>Правки · {row.id}</h3>
                     <p>{row.coverage}</p>
                     <textarea

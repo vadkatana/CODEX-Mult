@@ -182,6 +182,11 @@ for ix, (row, sc) in enumerate(zip(rows, d["scenes"])):
     s.timeline_markers.new(k + " · " + row["zone"], frame=start)
     walk = acting.tracks(actors, sc, cfg, 30)
     frames = {1, n, (n + 1) // 2}
+    for beat in r.get("beats", []):
+        from engine.production.sequence import window
+        lo, hi = window(beat)
+        frames.update(range(lo, hi+1))
+        s.timeline_markers.new(beat["kind"], frame=start+beat["at"]-1)
     if r.get("contacts"):
         from engine.production import interaction
         for contact in r["contacts"]:

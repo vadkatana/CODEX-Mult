@@ -100,6 +100,7 @@ def details(key: str):
             )
         }
         item["still"] = f if (job / "board" / f"{f:06}.png").is_file() else None
+        item["beats"] = p["direction"].get("shots",{}).get(row["id"],{}).get("beats",[])
         rows.append(item)
     return dict(
         revision=job.name,
@@ -122,6 +123,58 @@ def details(key: str):
             for name, ids in cuts.items()
         },
     )
+
+
+class SequenceEdit(BaseModel):
+    revision: str
+    shot: str
+    beats: list[dict] = Field(max_length=32)
+    facing: bool = False
+    save: bool = False
+
+
+@router.post("/{key}/beats")
+def sequence(key: str, edit: SequenceEdit):
+    """Derive a new local revision. The source direction file is never written."""
+    from copy import deepcopy
+    from engine.production.sequence import prepare
+    with lock:
+        job,p = lookup(key)
+        if job.name!=edit.revision:
+            raise store.Conflict("Пакет изменился. Обновите план")
+        row = next((r for r in p["shots"] if r["id"]==edit.shot),None)
+        pack.check(row is not None, "Выберите план")
+        style = deepcopy(p["direction"])
+        rule = style.setdefault("shots",{}).setdefault(edit.shot,{})
+        rule["beats"] = edit.beats
+        cast = deepcopy(row["cast"])
+        try:
+            if edit.facing:
+                first = edit.beats[0]
+                a,b = (first[r]["actor"] for r in ("lead","reply"))
+                x,y = [(cast[a][i]+cast[b][i])/2 for i in range(2)]
+                for actor,d in ((a,-1),(b,1)):
+                    pos = [x+.47*d,y,cast[actor][2],-90*d]
+                    cast[actor] = rule.setdefault("cast",{})[actor] = pos
+            preview = prepare(rule,cast,row["frames"])
+        except (KeyError,IndexError,AttributeError,TypeError) as exc:
+            raise ValueError("Проверьте роли и записи") from exc
+        revision = job.name
+        if edit.save:
+            path = api.read(job.parent/"current.json")["path"]
+            source = next((d for d in pack.discover() if d.relative_to(pack.ROOT).as_posix()==path),None)
+            pack.check(source is not None,"Исходный пакет недоступен")
+            check_key,src,actors,_,_ = pack.load(source)
+            pack.check(check_key==key and src==p["source"] and actors==p["actors"],
+                       "Источник изменён. Повторите импорт")
+            try:
+                with worker.lease():
+                    revision = pack.ingest(source,direction=style).name
+            except (PermissionError,BlockingIOError) as exc:
+                raise store.Conflict("Дождитесь окончания обработки") from exc
+            finally:
+                worker.wake()
+        return dict(revision=revision,direction=style,contacts=preview.get("contacts",[]),cast=cast)
 
 
 @router.post("/{key}")

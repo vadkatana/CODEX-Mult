@@ -248,6 +248,9 @@ def compile_pack(path, style=None):
         for a, p in cast.items():
             check(a in people, k + " unknown actor")
             api.vec(p, 4, k)
+        if "beats" in rule:
+            from .sequence import prepare
+            rule = prepare(rule, cast, n)
         lead = rule.get("lead", next(iter(people)))
         cam = {"type": rule.get("type", "wide"), "actor": lead, "at": 1, "lens": rule.get("lens", 35)}
         actions = rule.get("actions", []).copy()
@@ -262,7 +265,7 @@ def compile_pack(path, style=None):
             lighting={"scheme": "night"},
             cameras=[cam],
         )
-        if rule.get("gait") or rule.get("contacts") or "locomotion" in rule:
+        if rule.get("gait") or rule.get("beats") or rule.get("contacts") or "locomotion" in rule:
             scene["locomotion"] = rule.get("locomotion", {})
         lines = sh["dialogue_ru"]
         for j, text in enumerate(lines):
@@ -347,12 +350,12 @@ def compile_pack(path, style=None):
     )
 
 
-def ingest(path, *, activate=True):
+def ingest(path, *, activate=True, direction=None):
     from studio import store
 
     key = load(path)[0]
     sidecar = local(ROOT / "production/direction", key + ".json")
-    style = api.read(sidecar) if sidecar.exists() else {}
+    style = direction if direction is not None else (api.read(sidecar) if sidecar.exists() else {})
     sound = local(ROOT / "production/soundtracks", key + ".json")
     if sound.is_file():
         cfg = api.read(sound)

@@ -23,6 +23,9 @@ def drive(actors, profiles, keys, cues, sc, row, f, F, walk, continuous):
         args, face, target, breath, beat = acting.animate(
             k, a, sc, f, profiles[k], cues, F - f, 30, walk.get(k)
         )
+        if rule.get("beats"):
+            from engine.production.sequence import apply
+            apply(rule, k, a, f, args)
         x, y, h, yaw = curve(rule.get("paths", {}).get(k), f, row["cast"][k])
         loc, q, pivot, feet, (pitch, twist, nod, look, tilt), stride = args["info"]
         base = row["cast"][k]

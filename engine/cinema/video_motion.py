@@ -72,13 +72,15 @@ def swing(a,b):
     return np.eye(3)+cross+cross@cross/(1+c)
 
 
-def rotations(pose):
+def rotations(pose, lateral=None):
     p = pose.__getitem__
     x,z = np.array([1.,0.,0.]),np.array([0.,0.,1.])
     hip = basis(p("thigh.L")-p("thigh.R"),z)
     chest = basis(p("upper_arm.L")-p("upper_arm.R"),p("neck")-p("hips"))
     world = dict(hips=hip,spine=chest,chest=chest,neck=chest,head=chest)
     world["head"] = swing(chest@z,p("head")-p("neck")) @ chest
+    if lateral is not None and np.linalg.norm(lateral)>.035:
+        world["head"] = basis(lateral,p("head")-p("neck"))
     for side,d in ((".L",1),(".R",-1)):
         world["clavicle"+side] = chest
         for a,b,axis in (("upper_arm","forearm",d*x),("forearm","hand",d*x),
@@ -120,8 +122,16 @@ def reconstruct(frames, depth=0., passes=1):
     hip = xyz[:,23:25].mean(axis=1)
     pts = (xyz-hip[:,None])/length + root[:,None]
     shoulder = pts[:,11:13].mean(axis=1)
+    # The nose is forward of the neck. Aiming the skull at it biases every pose down.
+    ears = smooth(pts[:,7:9],passes+1)
+    lateral = ears[:,0]-ears[:,1]
+    head = ears.mean(axis=1)
+    trusted = (valid[:,7] & valid[:,8] & (np.linalg.norm(lateral,axis=1)>.035)
+               & (np.linalg.norm(head-shoulder,axis=1)>.06))
+    lateral[~trusted] = 0
+    head[~trusted] = shoulder[~trusted]+.32*(shoulder-root)[~trusted]
     data = dict(hips=root,spine=.6*root+.4*shoulder,chest=.22*root+.78*shoulder,
-                neck=shoulder,head=pts[:,0])
+                neck=shoulder,head=head)
     for i,side in enumerate((".L",".R")):
         data["clavicle"+side] = .7*shoulder+.3*pts[:,11+i]
         for j,key in zip((11,13,15,23,25,27),("upper_arm","forearm","hand","thigh","shin","foot")):
@@ -129,9 +139,9 @@ def reconstruct(frames, depth=0., passes=1):
     preview = np.stack([data[k] for k in bank.PARENTS],axis=1)
     velocity = np.max(abs(np.diff(preview[:,:,1],axis=0)),axis=1)
     sideways = abs(pts[:,11,0]-pts[:,12,0]) < .12
-    issues = [int(i+1) for i in np.flatnonzero(sideways | np.r_[False,velocity>.16])]
+    issues = [int(i+1) for i in np.flatnonzero(sideways | ~trusted | np.r_[False,velocity>.16])]
     return dict(preview=preview.reshape(len(frames),-1).round(6).tolist(),
-                missing=[[joints[j],a,b] for j,a,b in spans],depth_review=issues,
+                lateral=lateral.round(6).tolist(),missing=[[joints[j],a,b] for j,a,b in spans],depth_review=issues,
                 detected=sum(row is not None for row in frames),depth=depth,passes=passes)
 
 
@@ -157,8 +167,8 @@ def build(draft, changes, category, name):
             points[:,list(bank.PARENTS).index(joint)] += delta
     rows = []
     prior = None
-    for pose in points:
-        qs = np.asarray(rotations(dict(zip(bank.PARENTS,pose))))
+    for pose,axis in zip(points,draft.get("lateral",[None]*len(points))):
+        qs = np.asarray(rotations(dict(zip(bank.PARENTS,pose)),axis))
         if prior is not None:
             qs[(prior*qs).sum(axis=1)<0] *= -1
         rows.append(np.r_[pose[0]-points[0,0],qs.ravel()].round(6).tolist())
