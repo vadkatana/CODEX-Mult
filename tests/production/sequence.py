@@ -66,7 +66,7 @@ class Paired(unittest.TestCase):
                   patch.object(pack,"discover",return_value=[source])):
                 old = pack.ingest(source,direction=style)
                 edit = production.SequenceEdit(revision=old.name,shot="Open",
-                                               beats=[dict(self.block,at=18)])
+                                               beats=[dict(self.block,at=18,spacing_mm=122,arc_mm=52)])
                 key = old.parent.name
                 preview = production.sequence(key,edit)
                 self.assertEqual(preview["contacts"][0]["at"],18)
@@ -75,6 +75,21 @@ class Paired(unittest.TestCase):
                 new = production.sequence(key,edit)
                 self.assertNotEqual(new["revision"],old.name)
                 self.assertTrue((old/"pack.json").exists())
+                job = run.current(key)
+                with self.assertRaises(ValueError):
+                    run.execute(job,"hands","Reply")
+                run.execute(job,"hands","Open")
+                self.assertFalse((job/"mix.wav").exists())
+                self.assertFalse((job/"stage.blend").exists())
+                self.assertFalse((job/"take_Open.blend").exists())
+                shots = production.details(key)["shots"]
+                measured = shots[0]["handReport"]
+                self.assertEqual([x["frame"] for x in measured],list(range(8,34)))
+                self.assertAlmostEqual(measured[10]["gap_mm"],122,delta=.01)
+                self.assertNotIn("handReport",shots[1])
+                import os
+                os.utime(job/"probe_Open.blend",(1,1))
+                self.assertEqual(production.details(key)["shots"][0]["handReport"],[])
                 with self.assertRaises(store.Conflict):
                     production.sequence(key,edit)
             (folder/"pack.json").write_text(json.dumps(data),encoding="utf-8")

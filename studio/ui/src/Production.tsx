@@ -62,6 +62,7 @@ const labels = [
   'Лист',
 ]
 const taskName: Record<string, string> = {
+  hands: 'Проверка кистей',
   build: 'Сборка',
   board: 'Раскадровка',
   lab: 'Character Lab',
@@ -345,7 +346,7 @@ export function Production({ onClose }: { onClose: () => void }) {
                 {tab === 'Планы' && (
                   <>
                     <PairEditor key={project+data.revision+row.id} path={path} revision={data.revision}
-                      row={row} roles={data.roles} refresh={async ()=>{setData(await api(path)); notify('Открыта новая ревизия')}} />
+                      row={row} roles={data.roles} locked={busy} probe={()=>run('hands')} refresh={async ()=>{setData(await api(path)); notify('Открыта новая ревизия')}} />
                     <h3>Правки · {row.id}</h3>
                     <p>{row.coverage}</p>
                     <textarea

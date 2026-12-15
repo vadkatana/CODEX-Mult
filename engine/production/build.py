@@ -303,7 +303,9 @@ for screen in b.data.screens:
     for area in screen.areas:
         if area.type == "VIEW_3D":
             area.spaces.active.region_3d.view_perspective = "CAMERA"
-dest = "probe" if test else "take_" + single if single else "stage"
+dest = "take_" + single if single else "stage"
+if test:
+    dest = "probe_" + single if single else "probe"
 if number is not None:
     if not test:
         dest = f"reel_{number:02}"

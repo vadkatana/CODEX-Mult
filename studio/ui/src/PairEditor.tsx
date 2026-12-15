@@ -1,7 +1,33 @@
 import { useState, useEffect } from 'react'
 import { api, Data, saveText } from './model'
 
-export function PairEditor({path,revision,row,roles,refresh}:{
+const phases: Record<string,string> = {approach:'Подход', hold:'Удержание', release:'Возврат'}
+
+function HandReview({frames}: {frames:Data[]}) {
+  const [index, seek] = useState(0)
+  const frame = frames[index] || frames[0]
+  const issues = frames.flatMap((f,i)=>f.overlap || f.axial_mm < 0 ||
+    f.surface_mm == null || (f.phase==='hold' && f.surface_mm > 5) ? [i] : [])
+  const next = issues.find(i=>i>index) ?? issues[0]
+  return <div className="handReview">
+    <strong>Последняя проба · {frames.length} замеров</strong>
+    <div>{Object.entries(frame.hands).map(([k,v])=>k+' '+v).join(' ↔ ')}</div>
+    <div>{phases[frame.phase]} · кадр {frame.frame}</div>
+    <input type="range" aria-label="Замер контакта" min={0} max={frames.length-1}
+      value={index} onChange={e=>seek(+e.target.value)}/>
+    <div className={issues.includes(index)?'warning':''}>
+      {frame.surface_mm == null ? 'Сетка не определена' : frame.overlap ? 'Пересечение сеток' :
+        'Оценка зазора · '+frame.surface_mm.toFixed(1)+' мм'}
+      {frame.axial_mm < 0 && <div>Кисти поменялись местами</div>}
+    </div>
+    {frame.phase==='hold' && <div>Промах IK · {frame.target_mm.toFixed(2)} мм</div>}
+    {issues.length > 0 && <button onClick={()=>seek(next)}>К замечанию · {issues.length}</button>}
+    <small>Кадры всей сцены. Проверьте пересечения и просветы свыше 5 мм при удержании.</small>
+  </div>
+}
+
+export function PairEditor({path,revision,row,roles,refresh,locked,probe}:{
+  locked:boolean; probe:()=>void
   path:string; revision:string; row:Data; roles:Data[]; refresh:()=>Promise<void>
 }) {
   const [bank, loaded] = useState<Data[]>([])
@@ -13,7 +39,8 @@ export function PairEditor({path,revision,row,roles,refresh}:{
   useEffect(()=>{
     api('motions').then(x=>loaded(x.items)).catch(e=>fail(e.message))
   },[])
-  function edit(list:Data[]) { show(undefined); update(list) }
+  const dirty = facing || JSON.stringify(beats)!==JSON.stringify(row.beats || [])
+  function edit(list:Data[]) { show(undefined); update(list); if(!list.length) stage(false) }
   function choices(kind:string) { return bank.filter(x=>x.metadata.category===kind) }
   function track(actor:string, item?:Data) {
     const peak = item?.quality?.accents.find((p:Data)=>p.joint.startsWith('hand.'))
@@ -30,13 +57,18 @@ export function PairEditor({path,revision,row,roles,refresh}:{
   return <details className="pair">
     <summary>Парные движения · {beats.length}</summary>
     <small>Локальные кадры от 1 до {row.last-row.first+1}. Выберите опорные отсчёты записей с нуля.</small>
-    <fieldset disabled={busy}>
+    <fieldset disabled={busy || locked}>
+      {row.hasContacts && !dirty && <>
+        <button onClick={probe}>Проверить кисти без рендера</button>
+        {row.handReport?.length>0 && <HandReview frames={row.handReport}/>}
+      </>}
+      {dirty && <small>Для замера сохраните связку в новой ревизии.</small>}
       {beats.map((b,i)=>{
         const patch = (p:Data)=>edit(beats.map((old,j)=>j===i?{...old,...p}:old))
         return <section key={i}>
           <select aria-label="Ответ" value={b.kind} onChange={e=>patch({kind:e.target.value,
             reply:track(b.reply.actor,choices(e.target.value)[0]),sound:e.target.value==='block'?'cloth':undefined,
-            point:undefined,intensity:undefined})}>
+            point:undefined,intensity:undefined,spacing_mm:undefined,arc_mm:undefined})}>
             <option value="block">Блок кистями</option><option value="dodge">Уклонение</option><option value="react">Реакция</option>
           </select>
           {['lead','reply'].map(k=>{
@@ -60,6 +92,13 @@ export function PairEditor({path,revision,row,roles,refresh}:{
           {Object.entries({prepare:'Подготовка',at:'Акцент',hold:'Удержание',release:'Возврат'}).map(([k,title])=>
             <label key={k}>{title}<input type="number" value={b[k]??({prepare:10,hold:2,release:12} as Data)[k]}
               onChange={e=>patch({[k]:+e.target.value})}/></label>)}
+          {b.kind==='block' && <>
+            <label>Цели IK, мм<input type="number" min="0" max="300" value={b.spacing_mm??111}
+              onChange={e=>patch({spacing_mm:+e.target.value})}/></label>
+            <label>Прогиб, мм<input type="number" min="0" max="200" value={b.arc_mm??65}
+              onChange={e=>patch({arc_mm:+e.target.value})}/></label>
+            <small>При пересечении увеличьте расстояние между целями. При просвете уменьшите.</small>
+          </>}
           <button onClick={()=>edit(beats.filter((_,j)=>i!==j))}>Убрать движение</button>
         </section>
       })}
@@ -70,7 +109,7 @@ export function PairEditor({path,revision,row,roles,refresh}:{
         Развернуть первую пару · 94 см. Влияет на последующие планы</label>}
       <button onClick={()=>check()}>Проверить связку</button>
       {preview && <>
-        <small>Контактов · {preview.contacts.length}. Для проверки IK соберите сцену в новой ревизии.</small>
+        <small>Контактов · {preview.contacts.length}. После сохранения откройте «Парные движения» для замера.</small>
         <button onClick={()=>saveText(path.split('/')[1]+'.json',JSON.stringify(preview.direction,null,2))}>Скачать постановку</button>
         <button onClick={()=>check(true)}>Открыть новую ревизию</button>
       </>}

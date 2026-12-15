@@ -65,6 +65,16 @@ def ingest(data: Import):
     return {"key": job.parent.name}
 
 
+def hand_report(job, shot):
+    """Only show a probe together with the saved scene that produced it."""
+    stem = job / ("probe_" + shot)
+    scene = stem.with_suffix(".blend")
+    report = read_or(stem.with_suffix(".hands.json"))
+    if report and scene.is_file() and report.get("scene_mtime_ns") == scene.stat().st_mtime_ns:
+        return report["frames"]
+    return []
+
+
 @router.get("/{key}")
 def details(key: str):
     job, p = lookup(key)
@@ -101,6 +111,9 @@ def details(key: str):
         }
         item["still"] = f if (job / "board" / f"{f:06}.png").is_file() else None
         item["beats"] = p["direction"].get("shots",{}).get(row["id"],{}).get("beats",[])
+        if row["staging"].get("contacts"):
+            item["hasContacts"] = True
+            item["handReport"] = hand_report(job, row["id"])
         rows.append(item)
     return dict(
         revision=job.name,
@@ -186,6 +199,9 @@ def action(key: str, op: Operation):
         if op.task == "cancel":
             (job / "cancel").touch()
             return {"status": "stopping"}
+        if op.task == "hands":
+            pack.check(any(s["id"] == op.shot and s["staging"].get("contacts") for s in p["shots"]),
+                       "Выберите план с контактом кистей")
         if op.task in ("note", "rebuild"):
             pack.check(op.shot in {s["id"] for s in p["shots"]}, "Выберите план")
             notes = read_or(job / "notes.json")
@@ -214,7 +230,7 @@ def action(key: str, op: Operation):
                     "engine.production.run",
                     key,
                     op.task,
-                    op.shot if op.task == "rebuild" else "",
+                    op.shot if op.task in ("rebuild", "hands") else "",
                     "--revision",
                     job.name,
                 ],
