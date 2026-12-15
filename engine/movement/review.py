@@ -62,7 +62,7 @@ def run(*args):
     subprocess.run([BIN / "ffmpeg", "-n", "-v", "error", "-xerror", *args], check=True)
 
 
-def probe(path, n, width):
+def probe(path, n, width, height=360):
     result = json.loads(
         subprocess.check_output(
             [BIN / "ffprobe", "-v", "error", "-count_frames", "-show_streams", "-of", "json", path]
@@ -75,7 +75,7 @@ def probe(path, n, width):
         video["avg_frame_rate"],
         video["width"],
         video["height"],
-    ) != ("h264", n, "30/1", width, 360):
+    ) != ("h264", n, "30/1", width, height):
         raise ValueError(f"Bad picture {path}")
     if (
         audio["codec_name"] != "aac"
