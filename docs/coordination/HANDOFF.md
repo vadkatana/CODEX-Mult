@@ -1,3 +1,25 @@
+# CLOUD Phase 2 · получение через Git
+
+Проверенная основа — PR №5, 2d2fa68. Из корня установленного ToonFactory в PowerShell. Ниже создаётся отдельный каталог рядом с основной копией. Для повторного запуска используйте уже созданный REVIEW_STUDIO_V2.cmd в соответствующем каталоге. При изменении SHA создайте новую копию.
+
+```powershell
+$original = $PWD.Path
+$ref = 'refs/heads/codex/cloud-phase2'
+git fetch --no-tags origin $ref
+if ($LASTEXITCODE) { throw 'fetch' }
+$sha = git rev-parse --verify FETCH_HEAD
+if ($LASTEXITCODE -or $sha -ne ((git ls-remote origin $ref) -split '\s+')[0]) { throw 'SHA' }
+git merge-base --is-ancestor 2d2fa68eece20722f9134cf3e4ae9591112b4b0a $sha
+if ($LASTEXITCODE) { throw 'Check LOCAL base' }
+$review = Join-Path (Split-Path -Parent $original) ('Cloud2-' + $sha.Substring(0,10))
+git worktree add --detach $review $sha
+if ($LASTEXITCODE) { throw 'Keep existing files' }
+Set-Location $review
+.\REVIEW_STUDIO_V2.cmd "$original"
+```
+
+Дождитесь окончания работ Blender. Путь запуска и отчёты сохраняются в новой копии. Закройте Studio через Ctrl+C. Следующие разделы Phase 1 оставлены для прежней ревизии.
+
 # Передача Codex №1
 
 ## Установка из архива проверки
@@ -110,3 +132,7 @@ $bl = (Get-Content ./tools/runtime.json -Raw | ConvertFrom-Json).blender
 ## TF2-017
 
 Выпуск архива из проверенного коммита — python -B setup/package_review.py temp/review.zip с новым именем файла. В ZIP входят два запускателя, этот документ и COMMIT.txt. На рабочей машине используйте порядок в начале документа. При передаче результатов запишите COMMIT.txt, версию Blender, сбойный этап из temp/review-v2.json и кадры, требующие доработки. Для сравнения нужны пять прежних проб на локальном диске. Полный рендер не запускать.
+
+## C2-01
+
+Следуйте началу документа. Сравнивайте новые коммиты через git log --oneline 2d2fa68..HEAD. Архив проверки предыдущей фазы не нужен.
