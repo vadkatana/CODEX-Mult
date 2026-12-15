@@ -21,7 +21,6 @@ def audit(job, test):
         for k, a in rigs.items()
     }
     offsets = {k: [] for k in rigs}
-    probe = {}
     last = {}
     previous = {}
     angles = []

@@ -1,6 +1,12 @@
 # Run inside an isolated review worktree. Only the tool paths and two codecs are reused.
 param([string]$SourceRoot, [switch]$PrepareOnly, [switch]$CheckOnly, [switch]$Phase2, [switch]$Vision)
 $ErrorActionPreference = 'Stop'
+function Get-ReviewDigest([string]$Path) {
+    $stream = [IO.File]::OpenRead((Get-Item -LiteralPath $Path).FullName)
+    $hash = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($hash.ComputeHash($stream)) }
+    finally { $stream.Dispose(); $hash.Dispose() }
+}
 Push-Location -LiteralPath $PSScriptRoot
 try {
     if (!$SourceRoot) {
@@ -36,7 +42,7 @@ try {
         $rel = "tools/bin/$name"
         $from = Join-Path $source $rel
         if (!(Test-Path -LiteralPath $rel)) { Copy-Item -LiteralPath $from -Destination $rel }
-        if ((Get-FileHash -LiteralPath $from).Hash -ne (Get-FileHash -LiteralPath $rel).Hash) {
+        if ((Get-ReviewDigest $from) -ne (Get-ReviewDigest $rel)) {
             throw "Existing $name differs. Use a fresh worktree."
         }
     }

@@ -90,10 +90,13 @@ def step_target(frame, step, d, running):
     return plant(x, y, a[2] + (b[2] - a[2]) * s, angle, lift=lift * trim, lock=False)
 
 
-def locomotion(f, running=False):
+def locomotion(f, running=False, bank=None):
     step = f / (10.6 if running else 16.4)
-    root, bones = capture("run" if running else "walk", step)
-    if running:
+    if bank:
+        root, bones = bank.stride(f, step)
+    else:
+        root, bones = capture("run" if running else "walk", step)
+    if running and not bank:
         spr, fast = capture("sprint", step)
         w = 1 - ramp(f, 32, 55)
         root = root.lerp(spr, w * 0.48)
