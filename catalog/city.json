@@ -1,0 +1,93 @@
+{
+  "BuildingGarage": {
+    "name": "Автосервис",
+    "height": 4,
+    "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/4535092b740b378b700efd9df9e27a631815b84a/models/building-garage.glb",
+    "sha256": "7373b558fc9b1e27e60b60ca1ce53000af7e132d7304eeb6d49b47528a3b6806",
+    "palette": "106cf02e0d6dccded6d9f90c2ae6a51eb94c6301645fea159e834c44ed4708a3"
+  },
+  "BuildingSmallA": {
+    "name": "Дом с аркой",
+    "height": 6,
+    "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/4535092b740b378b700efd9df9e27a631815b84a/models/building-small-a.glb",
+    "sha256": "22ce989013bd16b1732e81798e343cf85f947e92b6c93825b18131feded48e07",
+    "palette": "106cf02e0d6dccded6d9f90c2ae6a51eb94c6301645fea159e834c44ed4708a3"
+  },
+  "BuildingSmallB": {
+    "name": "Городской дом B",
+    "height": 7,
+    "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/4535092b740b378b700efd9df9e27a631815b84a/models/building-small-b.glb",
+    "sha256": "0bc8459045975158524753d6b648ff77e5f91fe8c033bc4886930b6d55543a2b",
+    "palette": "106cf02e0d6dccded6d9f90c2ae6a51eb94c6301645fea159e834c44ed4708a3"
+  },
+  "BuildingSmallC": {
+    "name": "Городской дом C",
+    "height": 8,
+    "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/4535092b740b378b700efd9df9e27a631815b84a/models/building-small-c.glb",
+    "sha256": "3ea0f46fbed4e0acba7fda365cd968b3f23a6e02b9fee79dd54c99c42ffadf2f",
+    "palette": "106cf02e0d6dccded6d9f90c2ae6a51eb94c6301645fea159e834c44ed4708a3"
+  },
+  "BuildingSmallD": {
+    "name": "Городской дом D",
+    "height": 7,
+    "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/4535092b740b378b700efd9df9e27a631815b84a/models/building-small-d.glb",
+    "sha256": "0ab476fbd7956cea52e590a8e68e351ce2f6fc04df158aa3f5a76b7744bf37a0",
+    "palette": "106cf02e0d6dccded6d9f90c2ae6a51eb94c6301645fea159e834c44ed4708a3"
+  },
+  "GrassTreesTall": {
+    "name": "Высокие деревья",
+    "height": 5,
+    "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/4535092b740b378b700efd9df9e27a631815b84a/models/grass-trees-tall.glb",
+    "sha256": "d23e3b722453236bf6f4f8922b7bf64f81a7f3f804848a89c4b100ccbf13abef",
+    "palette": "106cf02e0d6dccded6d9f90c2ae6a51eb94c6301645fea159e834c44ed4708a3"
+  },
+  "PavementFountain": {
+    "name": "Фонтан",
+    "height": 2,
+    "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/4535092b740b378b700efd9df9e27a631815b84a/models/pavement-fountain.glb",
+    "sha256": "ea2996089e90a79ba13d764106d374486bb8137666cf1cdbaebd1927ef365185",
+    "palette": "106cf02e0d6dccded6d9f90c2ae6a51eb94c6301645fea159e834c44ed4708a3"
+  },
+  "RoadStraightLightposts": {
+    "name": "Улица с фонарями",
+    "height": 4,
+    "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/4535092b740b378b700efd9df9e27a631815b84a/models/road-straight-lightposts.glb",
+    "sha256": "fc5340621fefdd43ab0bbf4bdaa41de9822dc545ce787fbfd92b75ce85d51e62",
+    "palette": "106cf02e0d6dccded6d9f90c2ae6a51eb94c6301645fea159e834c44ed4708a3"
+  },
+  "RoadIntersection": {
+    "name": "Перекрёсток",
+    "height": 0.15,
+    "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/4535092b740b378b700efd9df9e27a631815b84a/models/road-intersection.glb",
+    "sha256": "0212ffe9945b933535503372855c54dee20d54ddfc07e1c72963e67558a14183",
+    "palette": "106cf02e0d6dccded6d9f90c2ae6a51eb94c6301645fea159e834c44ed4708a3"
+  },
+  "RoadStraight": {
+    "name": "Проезжая часть",
+    "height": 0.15,
+    "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/4535092b740b378b700efd9df9e27a631815b84a/models/road-straight.glb",
+    "sha256": "008a6305de778439d1a99be78a3e0945c72a9bc9cc0bade1b51a666d5db01d0b",
+    "palette": "106cf02e0d6dccded6d9f90c2ae6a51eb94c6301645fea159e834c44ed4708a3"
+  },
+  "VehicleTruckRed": {
+    "name": "Красный грузовик",
+    "height": 1.9,
+    "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-Racing/2f2e5f2646dda89cb21d4e8539bab60c6e955dc8/models/vehicle-truck-red.glb",
+    "sha256": "eca99bd9ab0a2b02125f915e65d1ec8f1c5a93be7c6d4840efdac6633f47772c",
+    "palette": "02bb3fb87365927d16e265d27caae405aeef5819b6bde5a989ff5e435318de4d"
+  },
+  "VehicleTruckGreen": {
+    "name": "Зелёный грузовик",
+    "height": 1.9,
+    "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-Racing/2f2e5f2646dda89cb21d4e8539bab60c6e955dc8/models/vehicle-truck-green.glb",
+    "sha256": "df362d027a09b19395be0e96abd7cc2dc54608dfb920b592e64357b589f9fcd6",
+    "palette": "02bb3fb87365927d16e265d27caae405aeef5819b6bde5a989ff5e435318de4d"
+  },
+  "VehicleMotorcycle": {
+    "name": "Мотоцикл",
+    "height": 1.25,
+    "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-Racing/2f2e5f2646dda89cb21d4e8539bab60c6e955dc8/models/vehicle-motorcycle.glb",
+    "sha256": "c97911b8dbc2d5dd9d1961b46eb4d1f132b67a6c5a84f45593fea44e0595dd92",
+    "palette": "02bb3fb87365927d16e265d27caae405aeef5819b6bde5a989ff5e435318de4d"
+  }
+}

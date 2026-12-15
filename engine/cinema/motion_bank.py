@@ -1,4 +1,5 @@
 """Private, content-addressed motion records shared by Studio, Director and Blender."""
+from functools import lru_cache
 import hashlib
 import json
 import math
@@ -15,7 +16,8 @@ UPPER = ("gesture", "emotion", "daily", "talk", "point")
 OVERLAYS = ("idle", "fear", "talk", "surprise", "anger", "point")
 CATEGORIES = GAITS + ("idle", "accelerate", "brake", "turn", "jump", "land", "fall",
                       "stance", "strike", "dodge", "block", "react", "gesture", "emotion",
-                      "interact", "daily", "rise", "sit", "stand", "talk", "point", "reach")
+                      "interact", "daily", "rise", "sit", "stand", "talk", "point", "reach",
+                      "walk_style", "run_style", "roll")
 LIMIT = 8 * 1024**2
 CMU = "https://github.com/una-dinosauria/cmu-mocap/blob/09a07f54f3bbb58797325f009282d0b2048a2871/"
 
@@ -114,14 +116,22 @@ def save(record):
     return key
 
 
+@lru_cache(maxsize=2048)
+def _summary(path, size, written, changed):
+    # Cache only the summary, never keep hundreds of normalized tracks in RAM.
+    r = load(path.stem)
+    return dict(key=path.stem, metadata=r["metadata"], quality=r.get("quality"),
+                seconds=r["clip"]["seconds"], stride=r["clip"]["stride"])
+
+
 def inventory():
     items, errors = [], []
     for path in sorted(BANK.glob("*.json")):
         try:
-            r = load(path.stem)
-            items.append(dict(key=path.stem, metadata=r["metadata"],
-                              seconds=r["clip"]["seconds"], stride=r["clip"]["stride"]))
-        except ValueError as exc:
+            location(path.stem)
+            stat = path.stat()
+            items.append(_summary(path, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns))
+        except (ValueError, OSError) as exc:
             errors.append(str(exc))
     return dict(items=items, errors=errors, categories=CATEGORIES,
                 gaits=GAITS, upper=UPPER, overlays=OVERLAYS)

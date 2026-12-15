@@ -34,6 +34,22 @@ class Contacts(unittest.TestCase):
             self.assertEqual(weights[10:14], [1]*4)
             self.assertTrue(0 < weights[8] < 1)
 
+    def test_rotated_block(self):
+        cast = {"a":[1,2,0,180], "b":[1,3,0,0]}
+        event = dict(self.event, point=[1,2.5,1.3], spacing_mm=120, arc_mm=50)
+        pair.validate(dict(contacts=[event]), cast, 40)
+        for k, y in (("a",2.44), ("b",2.56)):
+            for frame in range(16,20):
+                target, gain = pair.trajectory(event, cast, k, frame, 1)
+                self.assertEqual(target, [1,y,1.3])
+                self.assertEqual(gain, 1)
+            for frame in (6,31):
+                self.assertEqual(pair.trajectory(event, cast, k, frame, 0)[1], 0)
+        for patch in (dict(spacing_mm=-1), dict(arc_mm=201), dict(spacing_mm=True),
+                      dict(arc_mm=float("nan"))):
+            with self.assertRaises(ValueError):
+                pair.validate(dict(contacts=[event | patch]), cast, 40)
+
     def test_sync(self):
         (root / "temp").mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=root / "temp") as temp:

@@ -37,3 +37,42 @@
 ## TF2-014–016 · наблюдения на захвате
 
 Поиск на девяти циклах решает задачу выбора нескольких смежных записей по скорости и позе без тяжёлого индекса. Запись жеста 111_37 снята из устойчивой позы, поэтому перенос сразу двух рук при ходьбе подавлял встречный мах. Сравнение с проходом без жеста показало пользу одностороннего переноса. Пальцы на этом риге имеют по одной управляемой фаланге. Их раскрытие задано отдельно. Результат нельзя переносить на контакт с предметом без контроля кистевого IK.
+
+## C2-02 · Motion Library
+
+Проверен текст USAGE RIGHTS того же [выпуска 2010](https://github.com/una-dinosauria/cmu-mocap/blob/09a07f54f3bbb58797325f009282d0b2048a2871/READMEFIRST.txt). На новые записи из него действуют те же условия CMU и конвертации Bruce Hahne. Кредит приведён в docs/animation.md. В Git публикуются только идентификаторы, описания, диапазоны и SHA-256. В 397 кандидатах 13 не прошли отбор загрузчика с ограничением 4 МиБ, 6 исключены из-за несоответствия описания, для 378 построены позы Blender. После проверки динамики, опор и повторов включены 367. Вторая роль парного захвата хранится отдельно. Термин «удар» обозначает движение в исходнике, физический контакт из этого не следует.
+
+## C2-03 · проверка однокамерного захвата
+
+Для короткого плана с одним исполнителем проверены FFmpeg, [MediaPipe 0.10.21](https://pypi.org/project/mediapipe/0.10.21/) Pose full и CPU XNNPACK. В дистрибутиве есть оба TFLite, SHA-256 проверяются в scripts/detect_pose.py до обработки. Код MediaPipe распространяется по Apache-2.0, NumPy по BSD-3-Clause, OpenCV 4.x по Apache-2.0 с отдельными условиями компонентов сборки. Сети не передаются в репозитории. Отдельные коммерческие условия весов независимо подтвердить не удалось. Флаг commercial в metadata относится к правам пользователя на видео. Захват остаётся техническим материалом до проверки моделей и источника, автоматического разрешения на выпуск нет.
+
+FreeMoCap интересен для калиброванных нескольких камер, но восстановление глубины требует синхронных ракурсов. FreeClipMoCap и [MMPose](https://github.com/open-mmlab/mmpose) оставлены для сравнения по видимости и времени CPU. Лицензия кода не разрешает автоматически использование всех контрольных точек и тренировочных данных. Недоступные здесь внешние веса не тестировались. Для смены детектора нужны 33 точки в порядке MediaPipe, координаты XYZ от таза, проекции на квадратный кадр и оценка видимости. Второй трек, поворот камеры, сквозной трекинг при перекрытиях и истинная метрическая глубина пока не поддерживаются.
+
+## C2-06 · подтверждение прав на GLB
+
+Повторно проверен раздел Legal для каждого дополнения на зафиксированной версии KhronosGroup/glTF-Sample-Assets. Условия всех перечисленных частей — [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). В Git входят адреса и контрольные суммы. Установка загружает файлы напрямую у источника.
+
+* [SheenChair](https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/SheenChair/README.md) — Wayfair, Eric Chadwick.
+* [GlassVaseFlowers](https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/GlassVaseFlowers/README.md) — Eric Chadwick и Rico Cilliers.
+* [ToyCar](https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/ToyCar/README.md) — Guido Odendahl и Eric Chadwick. Это реквизит. Для движения по улице применяется штатный транспорт Director.
+
+Отложены AntiqueCamera из-за отдельных условий логотипа, а также TrafficCone, CommercialRefrigerator, ScatterPlant и другие смешанные наборы с CC BY до реализации передачи атрибуций в титры. Наличие текстуры Poly Haven под CC0 не снимает условий на остальную модель. Страница Kenney вернула HTTP 403. В лесной локации используются собственная процедурная геометрия и палитра проекта.
+
+## C2-07 · поверхности кистей
+
+Использованы штатные [BVHTree Blender](https://docs.blender.org/api/current/mathutils.bvhtree.html), evaluated depsgraph и группы hand, thumb, digit0–3 с весом выше 0,05. Проверены API в bpy 5.2.1 и [условия Blender Foundation](https://github.com/blender/blender/blob/main/COPYING) (GNU GPL). Вычисления на CPU, без новых расширений, весов или сетевых служб. Геометрия после модификаторов зависит от настроек viewport. Метод не обнаруживает полное вложение замкнутых объёмов без пересечения граней, коллизии между отсчётами и зазоры между рёбрами с точностью аналитического решателя.
+
+## C2-09 · смена опоры
+
+Сверен [контроллер Motion-Matching](https://github.com/orangeduck/Motion-Matching/blob/57b7250e0d34a4e456a34d47e24c2f05fdcc711e/controller.cpp#L773-L874) и [лицензия MIT](https://github.com/orangeduck/Motion-Matching/blob/57b7250e0d34a4e456a34d47e24c2f05fdcc711e/LICENSE). Контроллер сглаживает смену захвата и отпускает опору при выходе за радиус. В парном окне границы опоры заданы заранее. Сохранены собственные Track и ограничение длины ног, измерение скольжения переиспользовано из cinema.contact_review. Исходники и данные стороннего проекта не добавлялись.
+
+## C3-01
+
+Kenney явно выделяет модели и спрайты как CC0 в [City Builder](https://github.com/KenneyNL/Starter-Kit-City-Builder/blob/4535092b740b378b700efd9df9e27a631815b84a/README.md) и [Racing](https://github.com/KenneyNL/Starter-Kit-Racing/blob/2f2e5f2646dda89cb21d4e8539bab60c6e955dc8/README.md). Использованы только модели и палитры. Код наборов под MIT не переносился. URL, SHA-256 и высоты в catalog/city.json. Это стилизованный набор для среднего и дальнего плана. Доступ к api.polyhaven.com из этой среды вернул 403.
+
+## C3-02
+
+* По зеркалу Blender Studio Pipeline изучены [сборка планов](https://github.com/bpype/blender-studio-pipeline/blob/main/docs/artist-guide/shot-production/shot-assembly.md) и [готовность ригов](https://github.com/bpype/blender-studio-pipeline/blob/main/docs/artist-guide/shot-production/animation.md). Для передачи сохраняем границы в кадрах, привязку ролей и ассетов, раздельную проверку мимики и механики тела. Материалы фильмов не импортировались.
+* [Cinemachine Group Framing](https://github.com/needle-mirror/com.unity.cinemachine/blob/master/Documentation~/CinemachineGroupFraming.md) учитывает размер группы изменением дистанции или зума. Unity Companion License ограничена проектами Unity. В Blender применено собственное правило отъезда при увеличении роста и удержания стороны оси, без переноса пакета.
+* [CameraCtrl](https://github.com/hehao13/CameraCtrl) и [статья](https://arxiv.org/abs/2404.02101) рассматривают передачу траектории камеры в видеодиффузию. Код Apache-2.0, инструкция требует CUDA 11.7 и нескольких отдельных весов, включая загрузки Hugging Face. Для RX 580 не включали. Прав на веса по лицензии кода не предполагаем.
+* [OctoRig Studio](https://github.com/Octonove/octorig-studio) публикует код MIT, примеры имеют отдельные условия. Совместимость скелета и зависимости ML для весов требуют отдельного теста. Используется имеющийся конвертер Studio и проверка одобренных ригов.

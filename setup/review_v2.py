@@ -10,11 +10,11 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 TEMP = ROOT / "temp"
 PYTHON = (
-    "setup/verify", "tests/cinema/contracts", "tests/production/contracts",
+    "setup/verify", "tests/cinema/contracts", "tests/cinema/video_pipeline", "tests/production/contracts",
     "tests/production/arrange", "tests/production/release", "tests/production/launchers",
     "tests/production/editorial_runtime", "tests/production/editorial",
     "tests/production/interaction", "tests/production/drop",
-    "tests/production/continuity", "tests/production/combined", "tests/web/notes", "tests/web/test_backend",
+    "tests/production/continuity", "tests/production/combined", "tests/web/notes", "tests/web/screenplay", "tests/web/test_backend",
 )
 BLENDER = {
     "tests/cinema/capture_formats": ["--", "temp/cmu"],
@@ -22,6 +22,7 @@ BLENDER = {
     "tests/cinema/bank_apply": [],
     "tests/cinema/bank_extended": [],
     "tests/cinema/capture_layers": [],
+    "tests/cinema/expression_map": [],
     "tests/cinema/contact_review": [],
     "tests/cinema/locomotion": [],
     "tests/production/contact_ik": [],
@@ -32,7 +33,14 @@ BLENDER = {
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--blender", required=True, type=Path)
-    exe = parser.parse_args().blender.resolve(strict=True)
+    parser.add_argument("--phase2",action="store_true",help="Include the extended CMU and CC0 integrations")
+    args = parser.parse_args()
+    exe = args.blender.resolve(strict=True)
+    python = list(PYTHON)
+    blender = dict(BLENDER)
+    if args.phase2:
+        python.extend(["tests/cinema/library2","tests/production/sequence"])
+        blender["tests/cinema/sets2"] = []
     env = dict(os.environ, TOON_BLENDER=str(exe), TEMP=str(TEMP), TMP=str(TEMP), TMPDIR=str(TEMP),
                OPENBLAS_NUM_THREADS="1", PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
     TEMP.mkdir(exist_ok=True)
@@ -40,11 +48,11 @@ def main():
     logs = TEMP / "review-v2"
     logs.mkdir(exist_ok=True)
     results = []
-    for path in [*PYTHON, *BLENDER]:
+    for path in [*python, *blender]:
         args = [sys.executable, "-B", path+".py"]
-        if path in BLENDER:
+        if path in blender:
             args = [str(exe), "-b", "--factory-startup", "--disable-autoexec",
-                    "--python-exit-code", "1", "-P", str(ROOT/(path+".py")), *BLENDER[path]]
+                    "--python-exit-code", "1", "-P", str(ROOT/(path+".py")), *blender[path]]
         log = logs / (path.replace("/", "-")+".log")
         start = time.monotonic()
         with log.open("wb") as stream:

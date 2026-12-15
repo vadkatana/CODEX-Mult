@@ -23,6 +23,17 @@ def drive(actors, profiles, keys, cues, sc, row, f, F, walk, continuous):
         args, face, target, breath, beat = acting.animate(
             k, a, sc, f, profiles[k], cues, F - f, 30, walk.get(k)
         )
+        if "acting" in rule or "air" in rule:
+            from engine.production import drama
+            def perform(d, name, strength):
+                l,m,n,r,j,h = poses[name]
+                pair = args["arms"][d]
+                for i,axis in enumerate(((d*l,m,n),(d*r,j,h))):
+                    pair[i] = pair[i].lerp(V(axis).normalized(),strength).normalized()
+            drama.apply(rule,k,a,f,args,face,perform)
+        if rule.get("beats"):
+            from engine.production.sequence import apply
+            apply(rule, k, a, f, args)
         x, y, h, yaw = curve(rule.get("paths", {}).get(k), f, row["cast"][k])
         loc, q, pivot, feet, (pitch, twist, nod, look, tilt), stride = args["info"]
         base = row["cast"][k]
@@ -174,10 +185,11 @@ def drive(actors, profiles, keys, cues, sc, row, f, F, walk, continuous):
                 pitch += lean
                 twist += turn
                 nod += head
-                reach(d, W(event["point"]), weight)
+                point, influence = interaction.trajectory(event, row["cast"], k, f, weight)
+                reach(d, W(point), influence)
         loc.z += h * M
         args["info"] = loc, q, pivot, feet, (pitch, twist, nod, look, tilt), stride
-        inputs[k] = args, face, pose
+        inputs[k] = args, face, pose, breath, beat
         result[k] = constrained(a, **args)
     interactions = rule.get("pairs", []) + ([rule["pair"]] if "pair" in rule else [])
     for striker, other, at in interactions:
@@ -187,7 +199,7 @@ def drive(actors, profiles, keys, cues, sc, row, f, F, walk, continuous):
             args.update(side=-1, punch=u)
             result[striker] = constrained(actors[striker], goal=result[other][1]["face"], **args)
     for k, a in actors.items():
-        args, face, pose = inputs[k]
+        args, face, pose, breath, beat = inputs[k]
         a.location, q = args["info"][:2]
         if a.rotation_quaternion.dot(q) < 0:
             q.negate()
@@ -214,6 +226,9 @@ def drive(actors, profiles, keys, cues, sc, row, f, F, walk, continuous):
                 a[name] = float(clamp(face.get(name, 0)))
                 insert(a, F, '["' + name + '"]')
         portrait.pose(keys[k], a, cues.get(k, {}).get(str(F)), F)
+        if a.get("tf_expression_map"):
+            from engine.cinema import expression_map
+            expression_map.apply(a, face, args["info"][4], breath, beat, F)
         wardrobe.wind(
             a,
             F,
@@ -234,6 +249,9 @@ def aim(cam, row, f, F, marks, notes):
     g = smooth(t)
     lead = r.get("lead", next(iter(marks)))
     target = marks[lead]["face"]
+    if r.get("cuts"):
+        from engine.production.drama import camera
+        r = camera(r["cuts"],f)
 
     def move(field, fallback):
         if field + "_track" in r:

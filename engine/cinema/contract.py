@@ -51,8 +51,11 @@ def validate(d):
    num(v['at'],w,1,sc['length']-1,True);num(v['end'],w,v['at']+1,sc['length'],True)
    for k in ('from','to'):vec(v[k],3,w)
   for p in sc.get('props',[]):
-   if p[0] in C['props']:p[0]='bench'
-  if sc['location']=='animation_lab':sc['location']='empty'
+   if p[0] in C['props']:
+    from engine.production import set_assets
+    if p[0] in set_assets.ASSETS:set_assets.source(p[0])
+    p[0]="bench"
+  if sc['location'] in C['locations']:sc['location']='empty'
   motion=sc.pop('locomotion',{})
   fields(motion,w,'start brake change turn through clips')
   if 'clips' in motion:

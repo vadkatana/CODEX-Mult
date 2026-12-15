@@ -16,7 +16,7 @@ print("public rig", {k:report[k] for k in ("meshes","vertices","fingers","contro
 assert not report["incompatible"] and report["fingers"] and report["meshes"]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 items = {k:dict(asset=k, point=[i,0,1.3], height=(2.1, .25, .48)[i], yaw=25)
-         for i,k in enumerate(set_assets.ASSETS)}
+         for i,k in enumerate(("Lantern","WaterBottle","BoomBox"))}
 items["second"] = dict(items["Lantern"], point=[12,0,1.3], tint=[.7,.8,1])
 parents, stats = set_assets.place(items, 3.35)
 assert stats["instances"] == 4 and stats["unique"] == 3

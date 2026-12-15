@@ -135,6 +135,9 @@ def validate_staging(src, actors, style):
         r = rules.get(k, {})
         n = (shot["frame_end_exclusive"] - shot["frame_start"]) * FPS // src["fps"]
 
+        if any(key in r for key in ("cuts","acting","air")):
+            from . import drama
+            drama.validate(r, actors, n)
         if "axis" in r:
             pair = r["axis"]
             check(isinstance(pair, list) and len(pair) == 2 and pair[0] != pair[1]
@@ -248,6 +251,9 @@ def compile_pack(path, style=None):
         for a, p in cast.items():
             check(a in people, k + " unknown actor")
             api.vec(p, 4, k)
+        if "beats" in rule:
+            from .sequence import prepare
+            rule = prepare(rule, cast, n)
         lead = rule.get("lead", next(iter(people)))
         cam = {"type": rule.get("type", "wide"), "actor": lead, "at": 1, "lens": rule.get("lens", 35)}
         actions = rule.get("actions", []).copy()
@@ -260,9 +266,10 @@ def compile_pack(path, style=None):
             emotions=rule.get("emotions", []),
             audio=rule.get("audio", []).copy(),
             lighting={"scheme": "night"},
-            cameras=[cam],
+            cameras=[dict(type=c["type"],actor=c["actor"],at=c["at"],lens=c["lens"])
+                     for c in rule.get("cuts",[])] or [cam],
         )
-        if rule.get("gait") or rule.get("contacts") or "locomotion" in rule:
+        if rule.get("gait") or rule.get("beats") or rule.get("contacts") or "locomotion" in rule:
             scene["locomotion"] = rule.get("locomotion", {})
         lines = sh["dialogue_ru"]
         for j, text in enumerate(lines):
@@ -347,12 +354,12 @@ def compile_pack(path, style=None):
     )
 
 
-def ingest(path, *, activate=True):
+def ingest(path, *, activate=True, direction=None):
     from studio import store
 
     key = load(path)[0]
     sidecar = local(ROOT / "production/direction", key + ".json")
-    style = api.read(sidecar) if sidecar.exists() else {}
+    style = direction if direction is not None else (api.read(sidecar) if sidecar.exists() else {})
     sound = local(ROOT / "production/soundtracks", key + ".json")
     if sound.is_file():
         cfg = api.read(sound)

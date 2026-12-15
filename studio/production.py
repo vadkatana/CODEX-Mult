@@ -65,6 +65,16 @@ def ingest(data: Import):
     return {"key": job.parent.name}
 
 
+def hand_report(job, shot):
+    """Only show a probe together with the saved scene that produced it."""
+    stem = job / ("probe_" + shot)
+    scene = stem.with_suffix(".blend")
+    report = read_or(stem.with_suffix(".hands.json"))
+    if report and scene.is_file() and report.get("scene_mtime_ns") == scene.stat().st_mtime_ns:
+        return report["frames"]
+    return []
+
+
 @router.get("/{key}")
 def details(key: str):
     job, p = lookup(key)
@@ -100,6 +110,12 @@ def details(key: str):
             )
         }
         item["still"] = f if (job / "board" / f"{f:06}.png").is_file() else None
+        item["duet"] = (len(p["shots"])==1 and len(roles)==2 and not row["dialogue_ru"]
+                        and 150<=row["frames"]<=450)
+        item["beats"] = p["direction"].get("shots",{}).get(row["id"],{}).get("beats",[])
+        if row["staging"].get("contacts"):
+            item["hasContacts"] = True
+            item["handReport"] = hand_report(job, row["id"])
         rows.append(item)
     return dict(
         revision=job.name,
@@ -124,6 +140,77 @@ def details(key: str):
     )
 
 
+class CinematicEdit(BaseModel):
+    text: str = Field(min_length=1,max_length=4000)
+    tempo: float = Field(default=1,ge=.6,le=1.6)
+    intensity: float = Field(default=.78,ge=0,le=1)
+    pause: int = Field(default=12,ge=0,le=60)
+    reverse: bool = False
+
+
+class SequenceEdit(BaseModel):
+    cinematic: CinematicEdit | None = None
+    revision: str
+    shot: str
+    beats: list[dict] = Field(max_length=32)
+    facing: bool = False
+    save: bool = False
+
+
+@router.post("/{key}/beats")
+def sequence(key: str, edit: SequenceEdit):
+    """Derive a new local revision. The source direction file is never written."""
+    from copy import deepcopy
+    from engine.production.sequence import prepare
+    with lock:
+        job,p = lookup(key)
+        if job.name!=edit.revision:
+            raise store.Conflict("Пакет изменился. Обновите план")
+        row = next((r for r in p["shots"] if r["id"]==edit.shot),None)
+        pack.check(row is not None, "Выберите план")
+        style = deepcopy(p["direction"])
+        rule = style.setdefault("shots",{}).setdefault(edit.shot,{})
+        rule["beats"] = edit.beats
+        cast = deepcopy(row["cast"])
+        try:
+            if edit.cinematic:
+                from .cinematic import direct, stage
+                pack.check(len(p["shots"])==1 and not row["dialogue_ru"] and not edit.beats
+                           and not edit.facing, "Нужен одиночный план без диалога и ручных движений")
+                options = edit.cinematic.model_dump()
+                text = options.pop("text")
+                plan = direct(text,p["actors"],row["frames"],**options)
+                style = stage(plan,edit.shot,style.get("roles"))
+                rule = plan["rule"]
+                cast = rule["cast"]
+            if edit.facing:
+                first = edit.beats[0]
+                a,b = (first[r]["actor"] for r in ("lead","reply"))
+                x,y = [(cast[a][i]+cast[b][i])/2 for i in range(2)]
+                for actor,d in ((a,-1),(b,1)):
+                    pos = [x+.47*d,y,cast[actor][2],-90*d]
+                    cast[actor] = rule.setdefault("cast",{})[actor] = pos
+            preview = prepare(rule,cast,row["frames"])
+        except (KeyError,IndexError,AttributeError,TypeError) as exc:
+            raise ValueError("Проверьте роли и записи") from exc
+        revision = job.name
+        if edit.save:
+            path = api.read(job.parent/"current.json")["path"]
+            source = next((d for d in pack.discover() if d.relative_to(pack.ROOT).as_posix()==path),None)
+            pack.check(source is not None,"Исходный пакет недоступен")
+            check_key,src,actors,_,_ = pack.load(source)
+            pack.check(check_key==key and src==p["source"] and actors==p["actors"],
+                       "Источник изменён. Повторите импорт")
+            try:
+                with worker.lease():
+                    revision = pack.ingest(source,direction=style).name
+            except (PermissionError,BlockingIOError) as exc:
+                raise store.Conflict("Дождитесь окончания обработки") from exc
+            finally:
+                worker.wake()
+        return dict(revision=revision,direction=style,contacts=preview.get("contacts",[]),cast=cast)
+
+
 @router.post("/{key}")
 def action(key: str, op: Operation):
     with lock:
@@ -133,6 +220,9 @@ def action(key: str, op: Operation):
         if op.task == "cancel":
             (job / "cancel").touch()
             return {"status": "stopping"}
+        if op.task == "hands":
+            pack.check(any(s["id"] == op.shot and s["staging"].get("contacts") for s in p["shots"]),
+                       "Выберите план с контактом кистей")
         if op.task in ("note", "rebuild"):
             pack.check(op.shot in {s["id"] for s in p["shots"]}, "Выберите план")
             notes = read_or(job / "notes.json")
@@ -161,7 +251,7 @@ def action(key: str, op: Operation):
                     "engine.production.run",
                     key,
                     op.task,
-                    op.shot if op.task == "rebuild" else "",
+                    op.shot if op.task in ("rebuild", "hands") else "",
                     "--revision",
                     job.name,
                 ],

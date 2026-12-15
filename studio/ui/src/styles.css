@@ -1954,3 +1954,16 @@ progress {
 .noteExamples { display: flex; flex-wrap: wrap; gap: 5px; }
 .noteExamples button { font-size: 11px; }
 .notePanel p { margin: 0; color: var(--gold); }
+
+.videoMotion { margin: 10px 0; padding-bottom: 10px; border-bottom: 1px solid #474950; }
+.videoMotion fieldset { display: grid; padding: 0; margin: 7px 0 0; min-width: 0; border: 0; gap: 5px; }
+.videoMotion fieldset > *, .videoMotion .tools > input { min-width: 0; max-width: 100%; }
+.videoMotion label { display: flex; align-items: center; gap: 5px; }
+.videoMotion label input[type=number] { width: 60px; margin-left: auto; }
+.videoMotion small { overflow-wrap: anywhere; max-height: 65px; overflow: auto; }
+.pair summary { cursor: pointer; color: #ffd35a; }
+.pair fieldset { border: 0; padding: 0; margin: 8px 0; min-width: 0; }
+.pair section { border-left: 2px solid #676055; padding-left: 6px; margin: 6px 0; }
+.pair select { max-width: 100%; margin-top: 4px; }
+.pair label { display: flex; align-items: center; gap: 5px; }
+.pair input[type=number] { width: 70px; margin-left: auto; }

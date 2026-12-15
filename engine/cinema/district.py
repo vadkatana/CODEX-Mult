@@ -127,6 +127,27 @@ def kit(name,x,y,z):
   lathe('Clay',[(x,y,z+r*3-.84,r,r) for r in (.28,.55)],bronze)
   for i in range(10):bar((0,0,.68),(sin(i)*.56,cos(i)*.53,rng.uniform(1,2.22)),.112,'3c7062')
 def make(sc,extra):
+ from engine.production import set_assets
+ sizes = dict(SheenChair=.94,GlassVaseFlowers=.46,ToyCar=.12,Lantern=.51,WaterBottle=.25,BoomBox=.32)
+ sizes.update({k:v["height"] for k,v in set_assets.CITY.items()})
+ props,library = [],{}
+ for i,prop in enumerate(sc.get("props",[])):
+  if prop[0] not in sizes:
+   props.append(prop)
+   continue
+  warm = sc.get("lighting",{}).get("scheme") in ("sunset","day")
+  library["set_"+str(i)] = dict(asset=prop[0],height=sizes[prop[0]],point=[v/3.35 for v in prop[1:]],
+                                tint=[1,.89,.76] if warm else [.71,.8,1])
+ if library:
+  set_assets.place(library,3.35)
+  sc = dict(sc,props=props)
+ if sc["location"]=="forest_path":
+  from engine.cinema import grove
+  grove.make()
+  for p in props:
+   if p[0] in extra:kit(*p)
+   else:world.prop(*p)
+  return
  if sc['location']=='animation_lab':
   box('Ground',(0,0,-.1),(120,120,.2),'2a3950')
   for i in range(-40,41):
