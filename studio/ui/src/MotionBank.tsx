@@ -52,9 +52,18 @@ function Skeleton({ clip }: { clip: Data }) {
   )
 }
 
+const categories: Record<string, string> = {
+  walk_style: 'Походка', run_style: 'Стили бега', strike: 'Удары и серии', stance: 'Стойки',
+  interact: 'Взаимодействия', block: 'Блоки', dodge: 'Уклонения', roll: 'Перекаты',
+  brake: 'Торможение', accelerate: 'Разгон', react: 'Реакции', daily: 'Быт',
+  emotion: 'Эмоции', gesture: 'Жесты',
+}
+const title = (category: string) => categories[category] || label(category)
+
 export function MotionBank({ match }: { match: (s: string) => boolean }) {
   const { scene, edit } = useStudio()
   const [bank, list] = useState<Data>({ items: [], errors: [] })
+  const [filter, category] = useState('')
   const [clip, show] = useState<Data>()
   const [key, choose] = useState('')
   const [error, report] = useState('')
@@ -67,17 +76,26 @@ export function MotionBank({ match }: { match: (s: string) => boolean }) {
     if (key) api('motions/' + key).then((r) => current && show(r)).catch((e) => current && report(e.message))
     return () => { current = false }
   }, [key])
+  const shown = bank.items.filter(({metadata: m}: Data) =>
+    (!filter || m.category === filter) && match([m.category, title(m.category), m.name, m.take, m.license].join(' ')))
   const row = bank.items.find((x: Data) => x.key === key)
   return (
     <details className="motionBank">
       <summary>Локальные клипы · {bank.items.length}</summary>
       {!bank.items.length && <small>Импортируйте записи через scripts/motion_bank.py</small>}
       {bank.items.length > 0 && (
-        <select value={key} aria-label="Локальный клип" onChange={(e) => choose(e.target.value)}>
-          <option value="">Выбрать клип</option>
-          {bank.items.filter((x: Data) => x.key === key || match(x.metadata.category + ' ' + x.metadata.name))
-            .map((x: Data) => <option key={x.key} value={x.key}>{label(x.metadata.category)} · {x.metadata.name}</option>)}
+        <>
+        <select value={filter} aria-label="Категория клипа" onChange={(e) => { category(e.target.value); choose('') }}>
+          <option value="">Все категории</option>
+          {bank.categories.filter((c: string) => bank.items.some((x: Data) => x.metadata.category === c))
+            .map((c: string) => <option key={c} value={c}>{title(c)}</option>)}
         </select>
+        <select value={key} aria-label="Локальный клип" onChange={(e) => choose(e.target.value)}>
+          <option value="">Выбрать клип · {shown.length}</option>
+          {bank.items.filter((x: Data) => x.key === key || shown.includes(x))
+            .map((x: Data) => <option key={x.key} value={x.key}>{title(x.metadata.category)} · {x.metadata.name}</option>)}
+        </select>
+        </>
       )}
       {row && (
         <>
@@ -100,6 +118,7 @@ export function MotionBank({ match }: { match: (s: string) => boolean }) {
           ) : <small>{bank.upper.includes(row.metadata.category)
             ? 'Назначьте в инспекторе поверх Idle, речи или реакции'
             : 'Разовое действие · только просмотр в Studio'}</small>}
+          {row.quality && <small>{row.quality.review ? 'Проверить позу' : 'Автопроверка'} · путь {row.quality.root_path} длин ноги · опоры оценочные</small>}
           <small>Контакты в исходнике · {row.metadata.fps} FPS</small>
           <small>{row.metadata.contacts?.map((e: Data) => e.joint + ' ' + e.frame).join(' / ') || 'Нет меток'}</small>
         </>
