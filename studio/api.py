@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from . import adapter, store, worker
+from .capture import router as capture_router
 from .production import router as production_router
 
 
@@ -60,7 +61,7 @@ async def guard(req: Request, call_next):
     if req.method not in ("GET", "HEAD"):
         if req.headers.get("x-toon-studio") != "1":
             return JSONResponse({"detail": "Запрос вне студии"}, 403)
-        maximum = 64 * 1024**2 if req.url.path == "/api/audio" else 4 * 1024**2
+        maximum = 64 * 1024**2 if req.url.path in ("/api/audio", "/api/capture") else 4 * 1024**2
         length = req.headers.get("content-length", "")
         if (
             not length.isdecimal()
@@ -362,6 +363,7 @@ def cover(key: str, frame: int):
 
 
 app.include_router(production_router)
+app.include_router(capture_router)
 
 DIST = Path(__file__).parent / "ui/dist"
 if DIST.is_dir():

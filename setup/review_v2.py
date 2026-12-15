@@ -10,7 +10,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 TEMP = ROOT / "temp"
 PYTHON = (
-    "setup/verify", "tests/cinema/contracts", "tests/production/contracts",
+    "setup/verify", "tests/cinema/contracts", "tests/cinema/video_pipeline", "tests/production/contracts",
     "tests/production/arrange", "tests/production/release", "tests/production/launchers",
     "tests/production/editorial_runtime", "tests/production/editorial",
     "tests/production/interaction", "tests/production/drop",
