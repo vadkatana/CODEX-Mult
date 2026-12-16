@@ -3,13 +3,13 @@
 import argparse, json, wave
 from pathlib import Path
 from .review import run, probe
-from .preview import valid
+from .preview import MAX_FRAMES, valid
 
 
 def validate(folder, wav):
     meta = json.loads((folder / "source.json").read_text())
     n = meta["last"]
-    if meta["first"] != 1 or not 1 <= n <= 450:
+    if meta["first"] != 1 or type(n) is not int or not 1 <= n <= MAX_FRAMES:
         raise ValueError("Invalid rehearsal length")
     if {p.name for p in folder.glob("*.png")} != {f"{i:04d}.png" for i in range(1, n + 1)}:
         raise ValueError("The PNG sequence must be complete")
@@ -20,8 +20,12 @@ def validate(folder, wav):
     with wave.open(str(wav), "rb") as sound:
         if (sound.getframerate(), sound.getnframes(), sound.getnchannels()) != (48000, n * 1600, 2):
             raise ValueError("Need a 48 kHz stereo mix of the exact duration")
-        if len(sound.readframes(n * 1600)) != n * 1600 * 2 * sound.getsampwidth():
-            raise ValueError("Truncated mix")
+        remaining = n * 1600
+        while remaining:
+            count = min(48000, remaining)
+            if len(sound.readframes(count)) != count * 2 * sound.getsampwidth():
+                raise ValueError("Truncated mix")
+            remaining -= count
     return n, meta["width"], meta["height"]
 
 

@@ -36,6 +36,20 @@ class RehearsalTests(unittest.TestCase):
             sound.setparams((2, 2, 48000, 0, "NONE", "NONE"))
             sound.writeframes(bytes(1600 * 4))
 
+    def test_long_rehearsal(self):
+        count = 780
+        (self.folder / "source.json").write_text(json.dumps(dict(width=2, height=2, first=1, last=count)))
+        for i in range(2, count + 1):
+            (self.folder / f"{i:04d}.png").write_bytes(PNG)
+        with wave.open(str(self.wav), "wb") as audio:
+            audio.setparams((2, 2, 48000, 0, "NONE", "NONE"))
+            for _ in range(26):
+                audio.writeframesraw(bytes(48000 * 4))
+        self.assertEqual(delivery.validate(self.folder, self.wav), (780, 2, 2))
+        blocks = list(preview.segments(range(1, 781)))
+        self.assertEqual([len(s) for s in blocks], [120] * 6 + [60])
+        self.assertEqual(list(preview.segments([451, 450, 780, 450])), [[450, 451], [780]])
+
     def test_complete(self):
         self.assertEqual(delivery.validate(self.folder, self.wav), (1, 2, 2))
 

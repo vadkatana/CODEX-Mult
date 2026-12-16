@@ -1,7 +1,7 @@
 """Make blind-compatible 1x pairs with the same foley, framing and frame count."""
 
 import argparse
-from hashlib import sha256
+from hashlib import file_digest
 import json
 from pathlib import Path
 import subprocess
@@ -84,7 +84,8 @@ def probe(path, n, width, height=360):
     ):
         raise ValueError(f"Bad audio alignment {path}")
     run("-i", path, "-f", "null", "-")
-    return sha256(path.read_bytes()).hexdigest()
+    with path.open("rb") as stream:
+        return file_digest(stream, "sha256").hexdigest()
 
 
 def export(before, after, output):
@@ -114,8 +115,9 @@ def export(before, after, output):
         hashes = {}
         for folder, audit, label in zip(sources, results, ["before", "after"]):
             clip = dest / (label + ".mp4")
-            if sha256((folder / (test + ".blend")).read_bytes()).hexdigest() != audit["sha256"]:
-                raise ValueError("Scene changed after audit")
+            with (folder / (test + ".blend")).open("rb") as stream:
+                if file_digest(stream, "sha256").hexdigest() != audit["sha256"]:
+                    raise ValueError("Scene changed after audit")
             frames = folder / test
             if {p.name for p in frames.glob("*.png")} != {f"{i:04d}.png" for i in range(1, n + 1)}:
                 raise ValueError("Missing or extra PNG")
@@ -155,9 +157,7 @@ def export(before, after, output):
         graph.append(
             f"[{2 * i}:a]atrim=end_sample={report[name]['score']['frames'] * arrange.SPF},asetpts=PTS-STARTPTS[a{i}]"
         )
-    graph.append(
-        "".join(f"[v{i}][a{i}]" for i in range(len(ORDER))) + f"concat=n={len(ORDER)}:v=1:a=1[v][a]"
-    )
+    graph.append("".join(f"[v{i}][a{i}]" for i in range(len(ORDER))) + f"concat=n={len(ORDER)}:v=1:a=1[v][a]")
     reel = output / "BEFORE_AFTER.mp4"
     run(
         *clips,

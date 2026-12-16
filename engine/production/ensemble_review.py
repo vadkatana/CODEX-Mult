@@ -218,6 +218,8 @@ if __name__ == "__main__":
     from engine.production.quality import digest
 
     args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    if len(args) == 3:
+        bpy.ops.wm.open_mainfile(filepath=str(Path(args.pop(0)).resolve()), load_ui=False, use_scripts=False)
     if len(args) not in (0, 2):
         raise ValueError("Expected -- contract.json output.json")
     source = Path(bpy.data.filepath)

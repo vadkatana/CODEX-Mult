@@ -5,6 +5,23 @@ import os, shutil, sys, time, json
 import struct, zlib
 
 
+MAX_FRAMES = 9999  # Four-digit sequence shared with the existing encoder.
+
+
+def segments(frames, limit=120):
+    """Deduplicate frame IDs and cap each continuous call to Blender."""
+    if type(limit) is not int or limit < 1:
+        raise ValueError("Invalid batch size")
+    batch = []
+    for frame in sorted(set(frames)):
+        if batch and (frame != batch[-1] + 1 or len(batch) >= limit):
+            yield batch
+            batch = []
+        batch.append(frame)
+    if batch:
+        yield batch
+
+
 def valid(path, width, height):
     try:
         if path.stat().st_size < 67:
@@ -39,10 +56,21 @@ def run(scene, folder, profile, frames):
     import hashlib
 
     w, h, samples = {"draft": (640, 360, 3), "ultra": (1280, 720, 16)}[profile]
+    if scene.frame_start != 1 or not 1 <= scene.frame_end <= MAX_FRAMES:
+        raise ValueError("Expected 1 to 9999 frames starting at 1")
+    if scene.render.fps / scene.render.fps_base != 30:
+        raise ValueError("Expected 30 FPS")
+    if not frames and scene.frame_end > 450:
+        raise ValueError("Pass explicit frame numbers or --all for long rehearsals")
+    frames = sorted(set(frames or range(1, scene.frame_end + 1)))
+    if not all(type(f) is int and 1 <= f <= scene.frame_end for f in frames):
+        raise ValueError("Shot outside timeline")
     folder.mkdir(exist_ok=True, parents=True)
+    with Path(bpy.data.filepath).open("rb") as stream:
+        fingerprint = hashlib.file_digest(stream, "sha256").hexdigest()
     identity = json.dumps(
         dict(
-            scene=hashlib.sha256(Path(bpy.data.filepath).read_bytes()).hexdigest(),
+            scene=fingerprint,
             width=w,
             height=h,
             samples=samples,
@@ -58,10 +86,6 @@ def run(scene, folder, profile, frames):
         raise ValueError("Unidentified sequence")
     else:
         metadata.write_text(identity)
-    if not 1 <= scene.frame_end <= 450 or scene.frame_start != 1:
-        raise ValueError("Expected a 1-based test clip up to 450 frames")
-    if scene.render.fps / scene.render.fps_base != 30:
-        raise ValueError("Expected 30 FPS")
     r = scene.render
     r.engine = "BLENDER_EEVEE"
     r.resolution_x, r.resolution_y, r.resolution_percentage = w, h, 100
@@ -69,28 +93,27 @@ def run(scene, folder, profile, frames):
     r.use_persistent_data = True
     r.image_settings.file_format = "PNG"
     r.image_settings.color_mode = "RGB"
+    r.image_settings.color_depth = "8"
     r.image_settings.compression = 11
     scene.eevee.taa_render_samples = samples
     if profile == "draft":
         r.use_motion_blur = False
         r.use_simplify = True
         r.simplify_subdivision_render = 1
-    frames = frames or range(scene.frame_start, scene.frame_end + 1)
-    if not all(scene.frame_start <= f <= scene.frame_end for f in frames):
-        raise ValueError("Shot outside timeline")
     flag = os.getenv("TF_PRESSURE")
     missing = []
     for f in frames:
         p = folder / f"{f:04d}.png"
         if valid(p, w, h):
             continue
-        if p.exists():
-            p.rename(folder / f"{p.name}.invalid-{time.time_ns()}")
         missing.append(f)
     if not missing:
         return
-    # Keep one depsgraph and one shader cache for continuous ranges.
-    from itertools import groupby
+    if shutil.disk_usage(folder).free < 3 * 1024**3 + len(missing) * w * h * 4:
+        raise OSError("Insufficient preview space including the 3 GiB reserve")
+    original = (scene.frame_start, scene.frame_end, scene.frame_step)
+    if scene.frame_end > 450:
+        r.use_persistent_data = False
 
     stamps = {}
 
@@ -110,9 +133,12 @@ def run(scene, folder, profile, frames):
         if not valid(tmp, w, h):
             print("PNG validation failed", tmp, flush=True)
             os._exit(3)
-        tmp.rename(folder / f"{f:04d}.png")
+        target = folder / f"{f:04d}.png"
+        if target.exists():
+            target.rename(folder / f"{target.name}.invalid-{time.time_ns()}")
+        tmp.rename(target)
         with (folder / "timing.csv").open("a") as fp:
-            fp.write(f"{f},{time.monotonic() - stamps[f]:.4f}\n")
+            fp.write(f"{f},{time.monotonic() - stamps.pop(f):.4f}\n")
 
     r.filepath = str(folder / ".partial")
     r.use_overwrite = True
@@ -120,14 +146,14 @@ def run(scene, folder, profile, frames):
     bpy.app.handlers.render_pre.append(guard)
     bpy.app.handlers.render_write.append(commit)
     try:
-        for _, group in groupby(enumerate(sorted(set(missing))), key=lambda pair: pair[1] - pair[0]):
-            segment = [f for _, f in group]
+        for segment in segments(missing):
             scene.frame_start, scene.frame_end = segment[0], segment[-1]
             scene.frame_step = 1
             bpy.ops.render.render(animation=True)
             if not all(valid(folder / f"{f:04d}.png", w, h) for f in segment):
                 raise IOError("Incomplete segment")
     finally:
+        scene.frame_start, scene.frame_end, scene.frame_step = original
         bpy.app.handlers.render_pre.remove(guard)
         bpy.app.handlers.render_write.remove(commit)
 
@@ -136,4 +162,5 @@ if __name__ == "__main__":
     import bpy
 
     out, mode, *chosen = sys.argv[sys.argv.index("--") + 1 :]
-    run(bpy.context.scene, Path(out).resolve(), mode, [int(f) for f in chosen])
+    frames = range(1, bpy.context.scene.frame_end + 1) if chosen == ["--all"] else [int(f) for f in chosen]
+    run(bpy.context.scene, Path(out).resolve(), mode, frames)
