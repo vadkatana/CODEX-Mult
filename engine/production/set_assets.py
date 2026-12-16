@@ -120,7 +120,9 @@ def place(items, scale, texture_limit=1024):
                 ratio = min(1., texture_limit/max(image.size))
                 if ratio < 1:
                     image.scale(*(max(1, round(n*ratio)) for n in image.size))
-                if not image.packed_file:
+                # GLB textures may already carry the *original* bytes. Without a
+                # repack the smaller buffer is discarded on reopening the blend.
+                if ratio < 1 or not image.packed_file:
                     image.pack()
                 pixels += image.size[0]*image.size[1]
             for obj in objects:

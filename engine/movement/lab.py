@@ -1,6 +1,6 @@
 """Compile a private cast manifest into inspectable Blender actions and fast playblasts."""
 
-import argparse, json, sys, os, shutil, time
+import argparse, json, sys, os, shutil
 from pathlib import Path
 import bpy as b
 
@@ -122,7 +122,7 @@ def frame_camera(cam, test, f, actors):
     cam.data.keyframe_insert(data_path="ortho_scale", frame=f)
 
 
-def compile_test(cast, job, name):
+def compile_test(cast, job, name, integrated=False):
     n, roles = TESTS[name]
     b.ops.wm.read_factory_settings(use_empty=True)
     s = stage(name, n)
@@ -137,14 +137,23 @@ def compile_test(cast, job, name):
     shades = shade(rigs)
     if name not in ("walk", "brake"):
         from engine.movement.stunts import choreograph
+    plan = None
+    if integrated:
+        from engine.movement.performance import Performance
+
+        plan = Performance(name, n, rigs)
     events = []
     frames = []
     for f in range(1, n + 1):
         if name in ("walk", "brake"):
-            poses = {"walker": locomotion(f, name == "brake")}
+            poses = {"walker": locomotion(f, name == "brake", plan)}
         else:
             poses = choreograph(name, f, rigs, events)
+        if plan:
+            plan.apply(f, poses)
         marks = {role: sk.bake(poses[role], f) for role, sk in rigs.items()}
+        if plan:
+            plan.record(f, marks)
         for (role, side), o in shades.items():
             pos = marks[role]["foot" + side]
             o.location = pos.copy()
@@ -169,7 +178,10 @@ def compile_test(cast, job, name):
     s.frame_set(1)
     s.render.filepath = "//" + name + "/"
     s["movement_test"] = name
-    (job / (name + ".json")).write_text(json.dumps(dict(events=events, frames=frames)), encoding="utf-8")
+    (job / (name + ".json")).write_text(
+        json.dumps(dict(events=events, frames=frames, performance=plan.report if plan else None)),
+        encoding="utf-8",
+    )
     b.ops.wm.save_as_mainfile(filepath=str(job / (name + ".blend")), compress=True)
     print("BAKED", name, n, flush=True)
 
@@ -203,6 +215,9 @@ def main():
     parser.add_argument("cast", type=Path)
     parser.add_argument("folder", type=Path)
     parser.add_argument("tests", nargs="+", choices=TESTS)
+    parser.add_argument(
+        "--integrated", action="store_true", help="Use local motion bank and contact layers"
+    )
     parser.add_argument("--mode", choices=("compile", "preview", "both"), default="both")
     cli = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :])
     cast = json.loads(cli.cast.read_text(encoding="utf-8-sig"))
@@ -212,7 +227,7 @@ def main():
         if cli.mode != "preview":
             if (job / (test + ".blend")).exists() or (job / test).exists():
                 raise FileExistsError("Use a new revision")
-            compile_test(cast, job, test)
+            compile_test(cast, job, test, cli.integrated)
         if cli.mode != "compile":
             render(job, test)
 

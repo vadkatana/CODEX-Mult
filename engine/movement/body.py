@@ -6,7 +6,7 @@ Input angles are absolute relative to the facing frame, in degrees.
 
 from dataclasses import dataclass, field
 from math import sqrt
-from skeleton import rx, ry, rz, V, Q, Z
+from skeleton import rx, ry, rz, V
 from stride import SIDES, roll
 from support import hinge
 from .timing import Spring
@@ -40,6 +40,8 @@ class Pose:
     head: tuple = (0, 0, 0)
     curl: float = 0.15
     cloth: float = 0.0
+    spread: dict = field(default_factory=dict)
+    transport: bool = False
 
     def relative(self, p):
         return self.hip + rz(self.yaw) @ V(p)
@@ -166,8 +168,16 @@ class Skeleton:
                 first, second = hinge(
                     goal - shoulder, yaw @ pole, bones[a].length, bones[b].length + bones[c].length, 153
                 )
-                u = u.slerp(first.normalized(), mix, u)
-                v = v.slerp(second.normalized(), mix, v)
+                if p.transport:
+                    # Carry the elbow frame through the IK blend before changing its bend.
+                    from mathutils import Quaternion
+                    lift = u.rotation_difference(first)
+                    q = Quaternion().slerp(lift, mix)
+                    v = q @ v.slerp(lift.inverted() @ second.normalized(), mix, v)
+                    u = q @ u
+                else:
+                    u = u.slerp(first.normalized(), mix, u)
+                    v = v.slerp(second.normalized(), mix, v)
             point(a, u)
             point(b, v)
             point(c, v)
@@ -187,6 +197,14 @@ class Skeleton:
     def bake(self, p, f):
         pos, yaw, bases, marks = self.solve(p)
         rig = self.rig
+        if p.spread:
+            from acting import digit
+
+            for side, weight in p.spread.items():
+                for index in range(4):
+                    name = f"digit{index}.{side}"
+                    if name in bases:
+                        bases[name] = digit(rig.pose.bones[name], bases[name], side, index, weight)
         rig.location = pos
         rig.keyframe_insert(data_path="location", frame=f)
         for name, quat in [("root", yaw), *bases.items()]:
