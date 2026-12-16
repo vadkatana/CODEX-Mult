@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Boxes, Film, Download, X, Clapperboard, Check } from 'lucide-react'
 import { api } from './model'
+import { Inspection } from './Inspection'
 import { PairEditor } from './PairEditor'
 import './production.css'
 
@@ -90,6 +91,7 @@ export function Production({ onClose }: { onClose: () => void }) {
   const [note, write] = useState(''),
     [distance, dolly] = useState(1),
     [elevation, tilt] = useState(0)
+  const [inspecting, inspect] = useState(false)
   const [tab, open] = useState('Планы'),
     [part, choose] = useState(0),
     [angle, view] = useState(1)
@@ -210,12 +212,15 @@ export function Production({ onClose }: { onClose: () => void }) {
             </select>
           )}
           <span className="pfSpace" />
+          <button aria-pressed={inspecting} onClick={()=>inspect(!inspecting)}>
+            {inspecting?'Вернуться к пакету':'Контроль дубля'}
+          </button>
           <small>STANDARD · 1280 × 720 · 30 FPS · Eevee / 8</small>
           <button aria-label="Закрыть Production" onClick={onClose}>
             <X />
           </button>
         </div>
-        {data && row ? (
+        {inspecting ? <Inspection/> : data && row ? (
           <>
             <div className="pfBar secondary">
               {['Планы', 'Персонажи', 'Референсы', 'Превью'].map((t) => (

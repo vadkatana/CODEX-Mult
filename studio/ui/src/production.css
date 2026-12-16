@@ -253,3 +253,29 @@
 .handReview input { display: block; }
 .pfInfo .pair label { display: flex; }
 .pfInfo .pair input[type=checkbox] { width: auto; }
+
+.inspectionFiles input {
+  max-width: 22vw;
+}
+.inspection .pfSide button {
+  display: grid;
+  gap: 5px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: auto;
+  text-align: left;
+}
+.inspection .pfSide button.active {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.inspection .pfSide button small {
+  color: var(--dim);
+}
+.inspection .pfBar {
+  flex-wrap: wrap;
+  padding-inline: 0;
+}
+.inspection .pfScreen {
+  max-height: 53vh;
+}
