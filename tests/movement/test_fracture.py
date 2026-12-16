@@ -1,7 +1,7 @@
 import math
 import unittest
 from engine.movement.fracture import tessellate, scatter, dent
-from engine.movement.rehearsal import boundaries
+from engine.movement.rehearsal import boundaries, exposures
 
 
 class BreakTests(unittest.TestCase):
@@ -54,3 +54,10 @@ class BreakTests(unittest.TestCase):
                 boundaries(invalid, 100)
         with self.assertRaises(ValueError):
             boundaries([[1, 1000]], 1000)
+
+    def test_irregular_holds_preserve_all_incoming_cuts(self):
+        cuts = [[1, 4], [5, 8], [9, 9]]
+        self.assertEqual(exposures(cuts, [1, 5, 9, 2, 2], 9), [(1, 1), (2, 3), (5, 4), (9, 1)])
+        for ids in ([1, 9], [1, 5], [1, 5, 9, 10], [True, 5, 9], [1, 5, 8.5, 9]):
+            with self.assertRaises(ValueError):
+                exposures(cuts, ids, 9)
