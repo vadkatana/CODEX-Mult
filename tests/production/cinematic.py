@@ -55,6 +55,23 @@ class Duet(unittest.TestCase):
             with self.assertRaises(ValueError):
                 direct(text, CAST, 330)
 
+    def test_local_cast_is_explicit(self):
+        names = ["Example.First", "Example.Second"]
+        designs = {role: {"approved_model": "a" * 64} for role in CAST}
+        with (
+            tempfile.TemporaryDirectory(dir=ROOT / "temp") as temp,
+            patch.object(pack, "load_designs", return_value=designs) as load,
+        ):
+            folder = Path(temp)
+            data = create(folder / "ok", local=True, identities=names)
+            load.assert_called_once_with({"max": names[0], "nika": names[1]})
+            self.assertEqual(list(data["identities"].values()), names)
+            del designs["nika"]
+            with self.assertRaisesRegex(ValueError, "Example.Second"):
+                create(folder / "missing", local=True, identities=names)
+            with self.assertRaisesRegex(ValueError, "--local"):
+                create(folder / "unapproved", identities=names)
+
     def test_production_revision(self):
         with tempfile.TemporaryDirectory(dir=ROOT / "temp") as temp:
             folder = Path(temp)

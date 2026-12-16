@@ -18,7 +18,9 @@ TEXT = (
 )
 
 
-def create(job, text=TEXT, frames=330, capture=None, local=False, heights=(1.77, 1.69), **options):
+def create(
+    job, text=TEXT, frames=330, capture=None, local=False, identities=None, heights=(1.77, 1.69), **options
+):
     source = job / "Signal"
     refs = source / "references"
     refs.mkdir(parents=True, exist_ok=False)
@@ -68,10 +70,16 @@ def create(job, text=TEXT, frames=330, capture=None, local=False, heights=(1.77,
         direction["captures"] = {"max": capture}
     write(job / "direction.json", direction)
     data = pack.compile_pack(source, direction)
+    if identities:
+        from engine.production.library import storage
+
+        if not local or len(identities) != 2 or identities[0] == identities[1]:
+            raise ValueError("Укажите две разные записи библиотеки в режиме --local")
+        for role, identity in zip(("max", "nika"), identities, strict=True):
+            storage(identity)
+            data["identities"][role] = identity
     if local:
-        # Use the same digest, path and design validation as the Production importer.
-        revision = pack.ingest(source, activate=False, direction=direction)
-        designs = pack.api.read(revision / "designs.json")
+        designs = pack.load_designs(data["identities"])
         for actor, identity in data["identities"].items():
             if not designs.get(actor, {}).get("approved_model"):
                 raise ValueError("Нет утверждённой модели для " + identity)
@@ -105,6 +113,12 @@ if __name__ == "__main__":
     cli.add_argument(
         "--local", action="store_true", help="Require both approved Signal.Max and Signal.Nika rigs"
     )
+    cli.add_argument(
+        "--identities",
+        nargs=2,
+        metavar=("FIRST", "SECOND"),
+        help="Use two existing Production library identities with --local",
+    )
     cli.add_argument("--heights", type=float, nargs=2, default=(1.77, 1.69), metavar=("MAX", "NIKA"))
     cli.add_argument("--capture", help="Optional Studio bank key for a muted upper body layer")
     cli.add_argument("--reverse", action="store_true")
@@ -118,6 +132,7 @@ if __name__ == "__main__":
         args.text,
         args.seconds * 30,
         local=args.local,
+        identities=args.identities,
         heights=args.heights,
         capture=args.capture,
         tempo=args.tempo,
