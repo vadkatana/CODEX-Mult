@@ -151,7 +151,8 @@ def main(argv):
     dest.mkdir(exist_ok=True, parents=True)
     guard(dest)
     start = time.perf_counter()
-    bpy.ops.wm.open_mainfile(filepath=str(src))
+    options = {"use_scripts": False} if "--disable-autoexec" in sys.argv else {}
+    bpy.ops.wm.open_mainfile(filepath=str(src), **options)
     scene = bpy.context.scene
     r = scene.render
     if (

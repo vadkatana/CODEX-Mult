@@ -354,20 +354,10 @@ def compile_pack(path, style=None):
     )
 
 
-def ingest(path, *, activate=True, direction=None):
-    from studio import store
-
-    key = load(path)[0]
-    sidecar = local(ROOT / "production/direction", key + ".json")
-    style = direction if direction is not None else (api.read(sidecar) if sidecar.exists() else {})
-    sound = local(ROOT / "production/soundtracks", key + ".json")
-    if sound.is_file():
-        cfg = api.read(sound)
-        check(isinstance(cfg, dict) and set(cfg) == {"voices"}, "Soundtrack config")
-        style["voices"] = cfg["voices"]
-    pack = compile_pack(path, style)
+def load_designs(identities):
+    """Read approved local designs without activating a Production revision."""
     designs = {}
-    for actor, identity in pack["identities"].items():
+    for actor, identity in identities.items():
         design = local(ROOT / "production/library", identity + "/design.json")
         if not design.exists():
             continue
@@ -382,6 +372,22 @@ def ingest(path, *, activate=True, direction=None):
             for pt in strand:
                 api.vec(pt, 4, "profile")
         designs[actor] = item
+    return designs
+
+
+def ingest(path, *, activate=True, direction=None):
+    from studio import store
+
+    key = load(path)[0]
+    sidecar = local(ROOT / "production/direction", key + ".json")
+    style = direction if direction is not None else (api.read(sidecar) if sidecar.exists() else {})
+    sound = local(ROOT / "production/soundtracks", key + ".json")
+    if sound.is_file():
+        cfg = api.read(sound)
+        check(isinstance(cfg, dict) and set(cfg) == {"voices"}, "Soundtrack config")
+        style["voices"] = cfg["voices"]
+    pack = compile_pack(path, style)
+    designs = load_designs(pack["identities"])
 
     def fingerprint(data):
         return hashlib.sha256(json.dumps(data, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
