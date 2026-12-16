@@ -7,7 +7,12 @@ This is one-sided collision against a ground plane, without any cloth simulation
 import bpy
 
 
-def constrain_train(rig, clearance=0.028):
+def constrain_train(rig, clearance=0.028, *, plane=None, label="Floor"):
+    """Optional keyed world plane specified as (frame, origin, unit normal) triples."""
+    from mathutils import Vector
+
+    if plane is not None and (not plane or any(abs(Vector(row[2]).length - 1) > 0.0001 for row in plane)):
+        raise ValueError("Provide a non-empty unit-normal plane track")
     trains = [
         o
         for o in rig.children_recursive
@@ -17,10 +22,14 @@ def constrain_train(rig, clearance=0.028):
         return
     references = []
     for z in [0.0, 1.0]:
-        obj = bpy.data.objects.new("Floor reference", None)
+        obj = bpy.data.objects.new(label + " reference", None)
         bpy.context.scene.collection.objects.link(obj)
         obj.location.z = z
         obj.empty_display_size = 0.1
+        if plane:
+            for frame, origin, axis in plane:
+                obj.location = Vector(origin) + z * Vector(axis)
+                obj.keyframe_insert(data_path="location", frame=frame)
         references.append(obj)
     for obj in trains:
         group = bpy.data.node_groups.new("Train clearance", "GeometryNodeTree")
